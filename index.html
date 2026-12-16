@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SETUP (02) — Mes PC</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/setup-pix.css">
+  <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <a class="logo" href="#"><i></i>Setup</a>
+  <nav><a href="#bilan">Bilan</a><a href="#fiche">Fiche</a><a href="#cote">Cote</a><a href="#versus">Versus</a></nav>
+  <div class="switch" id="switch">
+    <button data-pc="old">Ancien PC</button>
+    <button data-pc="new" class="on">PC actuel</button>
+  </div>
+</header>
+
+<main>
+  <section id="stage">
+    <div id="view"></div>
+    <div id="tags"></div>
+    <div id="loader">
+      <div class="ring"><span>S<b>.</b></span></div>
+      <div class="eyebrow" id="loadtext">Chargement du PC…</div>
+      <div class="bar"><i id="loadbar"></i></div>
+    </div>
+    <div class="hud tl">
+      <div class="eyebrow" id="tag"></div>
+      <h1 id="pcname"></h1>
+      <div class="eyebrow" id="source"></div>
+    </div>
+    <div class="hud list" id="list"></div>
+    <div class="rcol">
+      <aside class="hud panel" id="panel" hidden></aside>
+    </div>
+    <div class="hud rgb" id="rgbbar" hidden>
+      <div class="rgb-head"><span class="eyebrow">Éclairage RGB</span><button id="rgbclose" aria-label="Fermer">✕</button></div>
+      <div class="swatches" id="swatches"></div>
+      <label for="rgbhue">Teinte <output id="rgbhex"></output></label>
+      <input type="range" id="rgbhue" min="0" max="359">
+      <label for="rgbpower">Intensité <output id="rgbpct"></output></label>
+      <input type="range" id="rgbpower" min="0" max="200">
+      <div class="row"><button id="rgbsave" class="on">Enregistrer</button><button id="rgbreset">Par défaut</button></div>
+      <div class="eyebrow sep">Écran du watercooling</div>
+      <div class="row"><button id="videopick">Choisir une vidéo</button><button id="videoreset" hidden>D'origine</button></div>
+    </div>
+    <div class="hud tools">
+      <label>Éclaté <input type="range" id="explode" min="0" max="100" value="0"></label>
+      <button id="ambiance" class="on">Lumière</button>
+      <button id="rgbopen">Couleur</button>
+      <button id="reset">Recentrer</button>
+      <button id="more" aria-expanded="false">Plus</button>
+      <span id="extra" hidden>
+        <button id="rotate" class="on">Rotation auto</button>
+        <button id="glass" class="on">Vitre</button>
+        <button id="fans" class="on">Ventilos qui tournent</button>
+        <button id="xray" class="on">Rayons X</button>
+      </span>
+    </div>
+    <div class="hint">Clique sur une pièce pour voir ses prix · Glisse pour tourner</div>
+  </section>
+
+  <section id="bilan">
+    <div id="wall"></div>
+    <div id="tiles"></div>
+  </section>
+
+  <section id="fiche">
+    <h2>Fiche technique</h2>
+    <div class="grid" id="cards"></div>
+    <div class="extras" id="extras"></div>
+  </section>
+
+  <section id="cote">
+    <h2>Cote &amp; prix</h2>
+    <p class="muted" id="freshness"></p>
+    <div class="stats" id="stats"></div>
+    <div class="scroll"><table id="prices"></table></div>
+    <p class="muted small">● annonces ou relevé du modèle. ◐ moyenne d'une catégorie proche (chipset, capacité). ○ estimation non vérifiée. Les cotes sont des prix demandés, souvent au-dessus des prix réellement payés. La cote réelle dépend de l'état, de la facture et de la garantie : vérifie avec les liens avant de vendre.</p>
+  </section>
+
+  <section id="versus">
+    <h2>(01) vs (02)</h2>
+    <div class="scroll"><table id="vs"></table></div>
+  </section>
+</main>
+<footer>SETUP. — page personnelle · les deux PC en modèles 3D</footer>
+
+<script src="data/specs.js"></script>
+<script src="data/prices.js"></script>
+<script src="data/offers.js"></script>
+<script src="js/models.js"></script>
+<script src="js/pcmodels.js"></script>
+<script src="js/import3d.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

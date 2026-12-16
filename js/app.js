@@ -1,0 +1,619 @@
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const eur = (n) => n == null ? "—" : Math.round(n).toLocaleString("fr-FR") + " €";
+  let pc = "new", selected = null;
+  const KIND = { modele: "annonces du modèle", categorie: "moyenne de catégorie", releve: "relevé web", estimation: "estimation" };
+  const MARK = { modele: "●", releve: "●", categorie: "◐", estimation: "○" };
+  let view = null; // moteur 3D, reste null s'il ne charge pas
+
+  const last = (key) => {
+    const h = window.PRICES.items[key]?.history || [];
+    const e = h[h.length - 1];
+    return e ? { date: e.d, neuf: e.n, occ: e.o, kind: e.k } : null;
+  };
+  const totals = (which) => {
+    let occ = 0, paid = 0, neuf = 0, missing = 0, bought = 0, now = 0;
+    for (const p of PCS[which].parts) {
+      const l = last(which + "." + p.id);
+      if (l?.occ != null) occ += l.occ; else missing++;
+      if (l?.neuf != null) neuf += l.neuf;
+      paid += p.paid || 0;
+      if (p.paid && l?.occ != null) { bought += p.paid; now += l.occ; }
+    }
+    return { occ, paid, neuf, missing, gap: Math.round(now - bought), bought };
+  };
+  const signed = (n) => (n > 0 ? "+" : "−") + eur(Math.abs(n));
+  const trend = (n) => `<span class="${n > 0 ? "up" : "down"}">${signed(n)}</span>`;
+  const links = (p) => {
+    const q = encodeURIComponent(p.name);
+    return `<span class="links"><a target="_blank" rel="noopener" href="https://www.leboncoin.fr/recherche?text=${q}">leboncoin</a>` +
+      `<a target="_blank" rel="noopener" href="https://www.ebay.fr/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1">ebay vendus</a>` +
+      `<a target="_blank" rel="noopener" href="https://ledenicheur.fr/search?search=${q}">neuf</a></span>`;
+  };
+  function spark(key) {
+    const h = (window.PRICES.items[key]?.history || []).filter((r) => r.o != null);
+    if (!h.length) return "—";
+    if (h.length === 1) return `<span class="eyebrow">1er relevé</span>`;
+    const v = h.map((r) => r.o), min = Math.min(...v), span = Math.max(...v) - min || 1;
+    const pts = v.map((x, i) => `${(i / (v.length - 1)) * 80},${22 - ((x - min) / span) * 20}`).join(" ");
+    const diff = v[v.length - 1] - v[0];
+    return `<svg width="82" height="24"><polyline points="${pts}" fill="none" stroke="var(--red)" stroke-width="1.5"/></svg> <span class="eyebrow">${diff > 0 ? "+" : ""}${eur(diff)}</span>`;
+  }
+
+  // Revendeurs de la pièce : prix relevés sur les fiches ledenicheur (data/offers.js), du moins cher au plus cher
+  const SEARCH = [["Amazon", "https://www.amazon.fr/s?k="], ["LDLC", "https://www.ldlc.com/recherche/"],
+    ["Materiel.net", "https://www.materiel.net/recherche/"], ["Cdiscount", "https://www.cdiscount.com/search/10/", ".html"]];
+  const SAME = { ram: "Prix d'un kit 64 Go comparable (G.Skill Flare X5)", fans: "Prix pour 1 ventilateur, version noire" };
+  // prix conseillé « neuf » : la meilleure offre relevée, sauf quand elle porte sur un autre lot (RAM, ventilateurs)
+  const best = (p) => (pc === "new" && SAME[p.id] ? null : window.OFFERS?.items[pc + "." + p.id]?.offers[0]?.price);
+  const cents = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  function shops(p) {
+    const el = $("#shops");
+    if (!el || !p) return;
+    const item = window.OFFERS?.items[pc + "." + p.id];
+    const offers = item?.offers || [];
+    const q = encodeURIComponent(p.name.replace(/^\d+ × /, ""));
+    const when = item && new Date(item.d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const row = (o, i) => `<a class="offer${i ? "" : " best"}" target="_blank" rel="noopener" href="${o.url}"><span>${o.shop}</span><b>${cents(o.price)}</b></a>`;
+    const open = el.querySelector("details")?.open;      // reste ouvert quand les prix se rafraîchissent
+    el.innerHTML = `<div class="eyebrow">Où l'acheter${offers.length ? ", prix relevés le " + when : ""}</div>` +
+      (offers.length
+        ? offers.slice(0, 3).map(row).join("") +
+          (pc === "new" && SAME[p.id] ? `<p class="small muted">${SAME[p.id]}</p>` : "")
+        : `<p class="small muted">Aucun prix relevé pour ce modèle. Cherche-le sur :</p>`) +
+      (offers.length > 3 ? `<details${open ? " open" : ""}><summary>${offers.length - 3} autres revendeurs</summary><div>${offers.slice(3).map((o) => row(o, 1)).join("")}</div></details>` : "") +
+      `<p class="links">${SEARCH.map(([n, a, b]) => `<a target="_blank" rel="noopener" href="${a}${q}${b || ""}">${n}</a>`).join("")}</p>`;
+  }
+
+  function panel(p) {
+    const el = $("#panel");
+    el.hidden = !p;
+    if (!p) return;
+    const l = last(pc + "." + p.id);
+    const note = window.PRICES.items[pc + "." + p.id]?.note;
+    const low = best(p);
+    const box = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+    el.innerHTML = `<button class="x" data-act="close" aria-label="Fermer">✕</button><div class="eyebrow">${p.cat}</div><h3>${p.name}</h3>${p.note ? `<div class="note">${p.note}</div>` : ""}` +
+      (p.unknown ? "" : `<div class="prices">${p.paid ? box("Payé", eur(p.paid)) : ""}${(low ?? l?.neuf) != null || !p.paid ? box(low ? "Neuf dès" : "Neuf", eur(low ?? l?.neuf)) : ""}${box("Revente", eur(l?.occ))}</div><div id="shops"></div>`) +
+      `<details><summary>Caractéristiques</summary><dl>${p.specs.map((r) => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>` +
+      (l?.occ != null ? `<p class="small muted">Revente : ${KIND[l.kind] || "estimation"}</p>` : "") + (note ? `<p class="small muted">${note}</p>` : "") + `</details>` +
+      `<details><summary>Occasion et modèle 3D</summary>` + (p.unknown ? "" : `<p>${links(p)}</p>`) +
+      `<p><button data-act="import">Importer un .glb</button> <button data-act="turn">Pivoter</button> <button data-act="remove">Retirer</button></p></details>`;
+    shops(p);
+  }
+
+  function select(id) {
+    selected = id;
+    panel(PCS[pc].parts.find((p) => p.id === id));
+    document.querySelectorAll("#list button[data-id]").forEach((b) => b.classList.toggle("on", b.dataset.id === id));
+    view?.highlight();
+  }
+
+  // Colonne de gauche : total, puis chaque pièce de la plus chère à la moins chère
+  function renderList(data, t) {
+    const rows = data.parts.map((p) => ({ p, l: last(pc + "." + p.id) })).sort((a, b) => (b.l?.occ ?? -1) - (a.l?.occ ?? -1));
+    const sum = t.paid ? `à la revente. Payé ${eur(t.paid)} ${data.bought}` : `à la revente, ${eur(t.neuf)} neuf`;
+    const gap = t.bought ? `<p class="gap">${trend(t.gap)} par rapport à l'achat, sur les pièces cotées</p>` : "";
+    $("#list").innerHTML = `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
+      `<div class="rows">` + rows.map(({ p, l }) =>
+        `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
+        `<b>${l?.occ != null ? eur(l.occ) : "sans cote"}</b><em>${p.paid && l?.occ != null ? trend(Math.round(l.occ - p.paid)) : ""}</em></button>`).join("") + `</div>`;
+  }
+
+  let wallKey = "";
+  function renderPrices() {
+    const data = PCS[pc], t = totals(pc);
+    renderList(data, t);
+    // redessiné seulement si les chiffres changent, pour ne pas rejouer les animations à chaque relecture
+    const rows = data.parts.map((p) => ({ name: p.cat, paid: p.paid, occ: last(pc + "." + p.id)?.occ ?? null }));
+    const key = pc + JSON.stringify(rows) + t.neuf;
+    if (key !== wallKey) { wallKey = key; window.StatsWall?.({ rows, t, updated: PRICES.updated, bought: data.bought }); }
+    const days = Math.max(0, Math.floor((Date.now() - new Date(PRICES.updated)) / 864e5));
+    $("#freshness").textContent = `Dernier relevé : ${new Date(PRICES.updated).toLocaleString("fr-FR")}${days ? " (il y a " + days + " j)" : ""}. Actualisation toutes les 10 minutes quand le T7 est branché.`;
+    $("#stats").innerHTML = [
+      ["Revente estimée (pièces)", eur(t.occ)],
+      [`Payé ${data.bought} (pièces)`, eur(t.paid)],
+      ["Revente moins achat, pièces cotées", trend(t.gap)]
+    ].map(([a, b]) => `<div class="card"><div class="eyebrow">${a}</div><div class="big">${b}</div></div>`).join("");
+    $("#prices").innerHTML = `<tr><th>Composant</th>${t.paid ? "<th>Payé</th>" : ""}<th>Neuf</th><th>Revente</th><th>Évolution</th><th>Vérifier</th></tr>` +
+      data.parts.map((p) => {
+        const l = last(pc + "." + p.id);
+        return `<tr><td><div class="eyebrow">${p.cat}</div>${p.name}</td>${t.paid ? `<td class="num">${eur(p.paid)}</td>` : ""}<td class="num">${eur(l?.neuf)}</td>` +
+          `<td class="num">${l?.occ != null ? (MARK[l.kind] || "○") + " " + eur(l.occ) : "—"}</td><td>${spark(pc + "." + p.id)}</td><td>${p.unknown ? "—" : links(p)}</td></tr>`;
+      }).join("");
+    if (selected) panel(data.parts.find((p) => p.id === selected));
+  }
+
+  function renderVersus() {
+    const rows = [
+      ["Processeur", "i9-11900K · 16 Mo L3", "Ryzen 7 9800X3D · 96 Mo L3"], ["Carte graphique", "RTX 3080 · 10 Go", "RTX 5080 · 16 Go"],
+      ["Mémoire", "32 Go DDR4-3200", "64 Go DDR5-6000"], ["SSD", "1 To PCIe 3.0", "3 To PCIe 4.0 (2 + 1)"], ["Disque dur", "2 To", "—"],
+      ["Refroidissement", "AIO 360 mm NZXT", "AIO 360 mm Lian Li à écran"], ["Cote totale", eur(totals("old").occ), eur(totals("new").occ) + " (hors alim)"]
+    ];
+    $("#vs").innerHTML = "<tr><th></th><th>(01) Ancien</th><th>(02) Actuel</th></tr>" + rows.map((r) => `<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  }
+
+  function render() {
+    const d = PCS[pc];
+    $("#pcname").textContent = pc === "new" ? "PC actuel" : "Ancien PC";
+    $("#tag").textContent = `${d.label} · ${d.tag}`;
+    $("#source").textContent = d.source;
+    // un chiffre fort par pièce, tiré de sa fiche
+    const HERO = { cpu: "Cache L3", gpu: "VRAM", mobo: "Chipset", ram: "Kit", cooler: "Radiateur", ssd: "Lecture", ssd2: "Lecture", hdd: "Cache", fans: "Quantité", psu: "Puissance", case: "Format" };
+    const TONES = ["dark", "green", "light", "light", "dark", "light", "green", "light", "dark", "green"];
+    $("#cards").innerHTML = d.parts.map((p, i) => {
+      const [label, value] = p.specs.find((s) => s[0] === HERO[p.id]) || p.specs[0];
+      const hero = value.replace(/\s*\(.*\)| GDDR\w+|^(AMD|Intel) |^jusqu'à |^Moyen tour |^\d+ kits de /g, "");
+      const wide = i < 2 || (d.parts.length === 10 && i > 7) ? " w3" : d.parts.length === 9 && i === 8 ? " w6" : "";
+      return `<article class="card t-${TONES[i % TONES.length]}${wide}" data-id="${p.id}"><div class="eyebrow">${p.cat}</div><div class="hero">${hero}</div><div class="what">${label}</div><h3>${p.name}</h3>${p.note ? `<div class="note">${p.note}</div>` : ""}<dl>${p.specs.filter((s) => s[0] !== label).map((s) => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join("")}</dl></article>`;
+    }).join("");
+    $("#extras").innerHTML = `<div class="eyebrow">${pc === "new" ? "Autour du PC" : "Facture"}</div><dl>${d.extras.map((s) => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join("")}</dl>`;
+    view?.load();
+    select(null);
+    renderPrices();
+  }
+
+  $("#switch").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    pc = b.dataset.pc;
+    document.querySelectorAll("#switch button").forEach((x) => x.classList.toggle("on", x === b));
+    render();
+  };
+  // Vrais modèles 3D
+  const picker = Object.assign(document.createElement("input"), { type: "file", accept: ".glb" });
+  $("#panel").onclick = async (e) => {
+    if (e.target.dataset.act === "close") return select(null);
+    const act = e.target.dataset.act; if (!act) return;
+    const key = pc + "." + selected;
+    if (act === "import") {
+      picker.value = "";
+      picker.onchange = async () => { const f = picker.files[0]; if (!f) return; await Models3D.put(key, { buf: await f.arrayBuffer(), rx: 0, ry: 0 }); await reload(); };
+      picker.click();
+      return;
+    }
+    if (act === "remove") await Models3D.del(key);
+    if (act === "turn") {
+      const r = await Models3D.get(key); if (!r) return;
+      r.ry = (r.ry + 1) % 4; if (r.ry === 0) r.rx = (r.rx + 1) % 4;
+      await Models3D.put(key, r);
+    }
+    await reload();
+  };
+  const reload = async () => { const id = selected; view?.load(false); select(id); };
+
+  $("#list").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    select(selected === b.dataset.id ? null : b.dataset.id);
+  };
+  $("#cards").onclick = (e) => { const c = e.target.closest(".card"); if (c) { select(c.dataset.id); $("#stage").scrollIntoView(); } };
+  // Relit les prix sans recharger la page
+  setInterval(() => {
+    const s = document.createElement("script");
+    s.src = "data/prices.js?t=" + Date.now();
+    s.onload = () => { s.remove(); renderPrices(); renderVersus(); };
+    s.onerror = () => s.remove();
+    document.head.appendChild(s);
+    const o = document.createElement("script");
+    o.src = "data/offers.js?t=" + Date.now();
+    o.onload = () => { o.remove(); shops(PCS[pc].parts.find((p) => p.id === selected)); };
+    o.onerror = () => o.remove();
+    document.head.appendChild(o);
+  }, 60 * 1000);
+
+  render();
+  renderVersus();
+
+  async function init3D() {
+    const THREE = await import("three");
+    const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+    const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+    await document.fonts.ready;
+    const host = $("#view");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 40, 50); scene.add(sun);
+    const camera = new THREE.PerspectiveCamera(35, 1, 1, 1000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableZoom = false;   // la molette fait défiler la page, pas zoomer la 3D
+    controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
+    controls.minDistance = 20; controls.maxDistance = 260;
+    controls.addEventListener("start", () => { controls.autoRotate = false; $("#rotate").classList.remove("on"); });
+
+    let model = null, spin = true, xray = true, glassOn = true, explode = 0, shown = 0;
+    const home = () => {
+      const k = Math.max(1, 1.25 / camera.aspect);
+      camera.position.set(52 * k, 24 * k, 88 * k); controls.target.set(0, 0, 0);
+    };
+    const resize = () => {
+      renderer.setSize(host.clientWidth, host.clientHeight);
+      camera.aspect = host.clientWidth / host.clientHeight;
+      place();
+    };
+    function place() {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w > 860) camera.setViewOffset(w, h, -Math.round(w * 0.17), 0, w, h); else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
+    addEventListener("resize", resize); resize(); home();
+
+    // Ambiance : fond noir, pièce éteinte, seul le PC est éclairé par son RGB, avec un halo autour des LED
+    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(
+      ["postprocessing/EffectComposer", "postprocessing/RenderPass", "postprocessing/UnrealBloomPass", "postprocessing/OutputPass"]
+        .map((m) => import(`three/addons/${m}.js`)));
+    const room = scene.environment;
+    let ambiance = true;
+    const composer = new EffectComposer(renderer,
+      new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.4, 1.0));   // force, rayon, seuil
+    composer.addPass(new OutputPass());
+    const fit = () => { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(host.clientWidth, host.clientHeight); };
+    addEventListener("resize", fit); fit();
+    // HDRI de studio pour la pièce isolée : des boîtes à lumière blanches (valeurs > 1) dans une pièce sombre.
+    // Fabriqué ici, sans fichier à télécharger. Il tourne avec la caméra : le produit reste mis en valeur.
+    const studioHDRI = (() => {
+      const set = new THREE.Scene();
+      set.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.12, 0.12, 0.125), side: THREE.BackSide })));
+      // [intensité, largeur, hauteur, position]
+      for (const [power, w, h, x, y, z] of [
+        [4.5, 9, 6, 0, 9, 3],        // grande boîte à lumière au-dessus
+        [3.2, 8, 8, -8, 3, 7],       // principale, devant à gauche
+        [1.8, 8, 7, 8, 1, 7],        // débouchage doux à droite
+        [7.0, 1.2, 10, -8, 2, -6],   // liserés arrière
+        [7.0, 1.2, 10, 8, 2, -6],
+        [0.5, 12, 6, 0, -9, 2],      // rebond du sol
+      ]) {
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));
+        panel.position.set(x, y, z);
+        panel.lookAt(0, 0, 0);
+        set.add(panel);
+      }
+      return new THREE.PMREMGenerator(renderer).fromScene(set, 0.02).texture;
+    })();
+    const key = new THREE.DirectionalLight(0xffffff, 1.1);
+    key.visible = false;
+    scene.add(key, key.target);
+
+    // Fond graphite dessiné DANS la scène, derrière le PC (qui reste donc opaque).
+    // compensate : en mode Lumière le fond passe aussi par le tone mapping, on corrige pour garder les mêmes teintes.
+    const backdrops = {};
+    function backdrop(compensate) {
+      const w = host.clientWidth, h = host.clientHeight, key = compensate ? "lit" : "flat";
+      const old = backdrops[key];
+      if (old && old.userData.w === w && old.userData.h === h) return old;
+      old?.dispose();
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d");
+      x.fillStyle = "#0b191b"; x.fillRect(0, 0, w, h);
+      let seed = 7;                                              // même mosaïque à chaque fois
+      const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+      const tones = ["#0f2326", "#122a2d", "#163336", "#1b3d3a", "#24504a", "#326b4e"];
+      for (let py = 0; py < h; py += 22) for (let px = 0; px < w; px += 28) {
+        const low = Math.max(0, (py / h - 0.45) / 0.55);          // la mosaïque monte du bas
+        const r = rnd(), tone = rnd(), spark = rnd();
+        if (r > low * 0.9 + 0.02) continue;
+        x.fillStyle = spark > 0.985 ? "#b5561f" : spark > 0.965 ? "#6fae85" : tones[Math.floor(tone * tones.length)];
+        x.globalAlpha = 0.35 + 0.65 * low;
+        x.fillRect(px, py, 28, 22);
+      }
+      x.globalAlpha = 1;
+      x.fillStyle = "rgba(0,0,0,.16)";
+      for (let px = 0; px < w; px += 4) x.fillRect(px, 0, 1, h);
+      if (compensate) {
+        const lin = (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+        const srgb = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+        const img = x.getImageData(0, 0, w, h), d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const c3 = [lin(d[i]), lin(d[i + 1]), lin(d[i + 2])], min = Math.min(...c3);
+          const lift = Math.sqrt(min / 6.25) - min;                 // inverse du « toe » de NeutralToneMapping
+          for (let k = 0; k < 3; k++) d[i + k] = srgb((c3[k] + lift) / 0.75);   // 0.75 = exposition
+        }
+        x.putImageData(img, 0, 0);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.userData = { w, h };
+      return (backdrops[key] = t);
+    }
+
+    const spot = new THREE.Vector3();
+    let tags = [];
+    function buildTags(parts) {
+      const rows = PCS[pc].parts.map((p) => ({ p, l: last(pc + "." + p.id) }))
+        .filter(({ p, l }) => p.paid && l?.occ != null && parts[p.id] && !["case", "fans"].includes(p.id))
+        .map((r) => ({ ...r, gap: Math.round(r.l.occ - r.p.paid) }))
+        .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 4);
+      $("#tags").innerHTML = rows.map(({ p, gap }) => `<button class="tag${gap > 0 ? " gain" : ""}" data-id="${p.id}" hidden>${p.cat} ${signed(gap)}</button>`).join("");
+      tags = rows.map(({ p }, i) => ({ g: parts[p.id], el: $("#tags").children[i], center: null }));
+    }
+    $("#tags").onclick = (e) => { const b = e.target.closest(".tag"); if (b) select(b.dataset.id); };
+    function placeTags() {
+      const show = model && !focused && !zoom;
+      const w = host.clientWidth, h = host.clientHeight, placed = [];
+      for (const t of tags) {
+        t.el.hidden = !show;
+        if (!show) continue;
+        if (!t.center) {                                        // centre de la pièce, calculé une fois le PC à sa taille
+          t.g.updateMatrixWorld(true);
+          t.center = new THREE.Box3().setFromObject(t.g).getCenter(new THREE.Vector3()).sub(t.g.position);
+        }
+        spot.copy(t.center).add(t.g.position).project(camera);
+        const x = ((spot.x + 1) / 2) * w;
+        let y = ((1 - spot.y) / 2) * h;
+        while (placed.some((q) => Math.abs(q.x - x) < 190 && Math.abs(q.y - y) < 30)) y += 30;
+        placed.push({ x, y });
+        t.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      }
+    }
+
+    function draw() {
+      const on = ambiance && !focused;
+      const lit = on && !!model.lights;      // le schéma n'a pas de RGB bleu : il garde son éclairage
+      scene.background = backdrop(on);
+      renderer.toneMapping = THREE.NeutralToneMapping;   // ACES vire le bleu au violet
+      const shot = !!focused;
+      scene.environment = shot ? studioHDRI : room;
+      scene.environmentIntensity = lit ? 0.14 : shot ? 1.35 : 0.55;
+      scene.environmentRotation.y = shot ? controls.getAzimuthalAngle() : 0;
+      sun.intensity = lit ? 0.18 : shot ? 0 : 1.4;
+      $("#stage").classList.toggle("studio", shot);
+      key.visible = shot;
+      if (shot) {
+        key.position.set(-50, 80, 90).applyQuaternion(camera.quaternion).add(controls.target);
+        key.target.position.copy(controls.target);
+      }
+      renderer.toneMappingExposure = !shot && model.lights ? 0.75 : 1;
+      model.lights?.forEach((l) => (l.intensity = l.userData.power * (on ? 0.4 : focused ? 0 : 0.15) * rgb.power / 100));
+      if (on) composer.render(); else renderer.render(scene, camera);
+    }
+
+    // Pièce cliquée : montrée seule, sans ambiance, cadrée selon la taille de l'écran
+    let focused = null, saved = null, tween = null;
+    function fly(position, target) {
+      tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: position, t1: target };
+    }
+    function frame(id) {
+      const was = focused;
+      focused = id;
+      if (!id) {
+        place();
+        controls.minDistance = 20;
+        if (was && saved) fly(saved.position, saved.target);
+        saved = null;
+        return;
+      }
+      if (!was) saved = { position: camera.position.clone(), target: controls.target.clone() };
+      const g = model.parts[id];
+      g.updateMatrixWorld(true);
+      const sphere = new THREE.Box3().setFromObject(g).translate(g.position.clone().negate()).getBoundingSphere(new THREE.Sphere());
+      // place libre entre le panneau des prix (à gauche) et la fiche (à droite)
+      const w = host.clientWidth, h = host.clientHeight, wide = w > 860;
+      const left = wide ? Math.round(innerWidth * 0.4) : 0, right = wide ? 390 : 0;
+      const room = Math.max(200, Math.min(w - left - right, h - 120));
+      const dist = (sphere.radius * h) / (Math.tan((camera.fov * Math.PI) / 360) * 0.68 * room);
+      controls.minDistance = 3;
+      if (wide) camera.setViewOffset(w, h, (right - left) / 2, 0, w, h);
+      fly(new THREE.Vector3(0.3, 0.2, 1).normalize().multiplyScalar(Math.max(8, dist)).add(sphere.center), sphere.center.clone());
+    }
+    function highlight() {
+      if (!model) return;
+      const only = selected && model.parts[selected] ? selected : null;
+      for (const [id, g] of Object.entries(model.parts)) {
+        g.visible = !only || id === only;
+        g.traverse((o) => {
+          if (!o.material || o.isLine || Array.isArray(o.material)) return;
+          const m = o.material;
+          m.userData.base ??= { t: m.transparent, o: m.opacity, w: m.depthWrite };
+          o.userData.own ??= (o.material = m.clone());
+          const mm = o.material, b = m.userData.base;
+          const faded = xray && id === "case";
+          mm.wireframe = xray && id !== selected && !mm.map;
+          mm.transparent = faded || b.t;
+          mm.opacity = faded ? Math.min(b.o, 0.12) : b.o;
+          mm.depthWrite = faded ? false : b.w;
+          mm.needsUpdate = true;
+        });
+      }
+      model.glass.visible = glassOn && !xray;
+      if (only !== focused) frame(only);
+    }
+    // Réglage RGB : appliqué en direct, gardé dans le navigateur quand on enregistre
+    const RGB_DEFAULT = { color: "#5eff88", power: 100 };
+    // un réglage par PC, vert du site au départ
+    const rgbKey = (which) => (which === "old" ? "setup-rgb2-old" : "setup-rgb2");
+    const rgbDefault = () => ({ ...RGB_DEFAULT });
+    const rgbEdits = {};          // réglages en cours, pas encore enregistrés
+    function loadRGB(which) {
+      const v = rgbDefault();
+      try { Object.assign(v, JSON.parse(localStorage.getItem(rgbKey(which)))); } catch {}
+      return rgbEdits[which] || v;
+    }
+    let rgb = loadRGB(pc);
+    const SWATCHES = [["Vert du site", "#5eff88"], ["Bleu", "#1b00ff"], ["Cyan", "#00c8ff"], ["Violet", "#8a00ff"], ["Rose", "#ff007a"], ["Rouge", "#ff0018"], ["Orange", "#ff6a00"], ["Blanc", "#ffffff"]];
+    $("#swatches").innerHTML = SWATCHES.map(([n, c]) => `<button data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join("");
+    const hueOf = (hex) => Math.round(new THREE.Color(hex).getHSL({}, THREE.SRGBColorSpace).h * 360) % 360;
+    function applyRGB() {
+      $("#rgbhue").value = hueOf(rgb.color); $("#rgbpower").value = rgb.power;
+      $("#rgbhex").value = rgb.color.toUpperCase(); $("#rgbpct").value = rgb.power + " %";
+      document.querySelectorAll("#swatches button").forEach((x) => x.classList.toggle("on", x.dataset.c === rgb.color));
+      $("#rgbopen").style.setProperty("--led", rgb.color);
+      if (!model) return;
+      model.root.traverse((o) => { const m = o.material; if (m?.userData.rgb) (m.uniforms?.uColor.value ?? m.color).set(rgb.color).multiplyScalar(m.userData.rgb * 0.6 * rgb.power / 100); });
+      model.lights?.forEach((l) => l.color.set(rgb.color));
+      $("#rgbopen").hidden = !model.lights;
+      if (!model.lights) openRGB(false);
+    }
+    const openRGB = (open) => { $("#rgbbar").hidden = !open; $("#rgbopen").classList.toggle("on", open); };
+    const change = (next) => { rgb = rgbEdits[pc] = { ...rgb, ...next }; $("#rgbsave").textContent = "Enregistrer"; applyRGB(); };
+    $("#rgbopen").onclick = () => openRGB($("#rgbbar").hidden);
+    $("#rgbclose").onclick = () => openRGB(false);
+    $("#swatches").onclick = (e) => { const c = e.target.dataset.c; if (c) change({ color: c }); };
+    $("#rgbhue").oninput = (e) => change({ color: "#" + new THREE.Color().setHSL(e.target.value / 360, 1, 0.5, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace) });
+    $("#rgbpower").oninput = (e) => change({ power: +e.target.value });
+    $("#rgbsave").onclick = () => { localStorage.setItem(rgbKey(pc), JSON.stringify(rgb)); $("#rgbsave").textContent = "Enregistré ✓"; };
+    $("#rgbreset").onclick = () => change(rgbDefault());
+
+    // Vidéo de l'écran du watercooling : choisie sur le site, gardée dans le navigateur (IndexedDB)
+    const videoPicker = Object.assign(document.createElement("input"), { type: "file", accept: "video/mp4,video/webm" });
+    const useVideo = (src) => { window.PC3D.setScreen(src); $("#videoreset").hidden = !src; };
+    Models3D.get("screen-video").then((src) => { if (src) useVideo(src); }).catch(console.warn);
+    $("#videopick").onclick = () => { videoPicker.value = ""; videoPicker.click(); };
+    videoPicker.onchange = () => {
+      const file = videoPicker.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        useVideo(reader.result);
+        Models3D.put("screen-video", reader.result)
+          .catch(() => alert("Vidéo affichée, mais trop lourde pour être enregistrée."));
+      };
+      reader.readAsDataURL(file);
+    };
+    $("#videoreset").onclick = () => { useVideo(null); Models3D.del("screen-video"); };
+
+    function show(next) {
+      if (model) {
+        scene.remove(model.root);
+        model.root.traverse((o) => { if (!o.geometry?.userData.keep) o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (!m.map?.userData.keep) m.map?.dispose(); m.dispose(); } });
+      }
+      model = next;
+      rgb = loadRGB(pc);
+      focused = null; saved = null; place(); controls.minDistance = 20;
+      renderer.toneMappingExposure = next.lights ? 0.75 : 1;
+      scene.add(model.root);
+      highlight();
+      applyRGB();
+      const which = pc;
+      for (const [id, g] of Object.entries(next.parts)) {
+        g.position.set(0, 0, 0);
+        window.PC3D.getLoader(renderer).then((l) => Models3D.apply(THREE, which + "." + id, g, l))
+          .then((done) => { if (done && model === next) highlight(); })
+          .catch((err) => { console.error(err); alert("Modèle illisible : utilise un fichier .glb sans compression Draco."); });
+      }
+    }
+    // Changement de PC : l'actuel rétrécit jusqu'à disparaître, puis le suivant grandit de 0 à 100 %
+    let turn = 0, zoom = null, shownPC = null;   // shownPC : PC dont les vrais modèles sont affichés
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const loader = (on, text) => { $("#loader").hidden = !on; if (text) $("#loadtext").textContent = text; };
+    function scaleTo(to, seconds) {
+      return new Promise((done) => {
+        if (calm.matches) { model.root.scale.setScalar(to); return done(); }
+        zoom = { root: model.root, from: model.root.scale.x, to, seconds, t: 0, done };
+      });
+    }
+    function clear() {
+      zoom = null;
+      if (model) scene.remove(model.root);
+      model = null;
+      tags = []; $("#tags").innerHTML = "";
+    }
+    function reveal(next, animate) {
+      zoom = null;
+      loader(false);
+      show(next);
+      buildTags(next.parts);
+      next.root.scale.setScalar(animate ? 0 : 1);      // le modèle est mis en cache : on remet toujours son échelle
+      if (animate) scaleTo(1, 0.55);
+    }
+    function load(animate = true) {
+      const mine = ++turn;
+      const which = pc;
+      const swap = animate || shownPC !== which;
+      let ready = false, gone = Promise.resolve();
+      if (swap) {
+        shownPC = null;
+        const leave = () => { if (mine !== turn) return; clear(); if (!ready) loader(true, "Chargement du PC…"); };
+        if (model) gone = scaleTo(0, 0.35).then(leave); else leave();
+      }
+      window.PC3D.onProgress = (n, total) => {
+        $("#loadbar").style.width = (n / total) * 100 + "%";
+        $("#loadtext").textContent = `Chargement du PC… ${Math.round((n / total) * 100)} %`;
+      };
+      const built = window.PC3D.build(THREE, renderer, which)
+        .then((next) => ({ next, real: true }))
+        .catch((err) => { console.error(err); return { next: window.buildPC(THREE, which), real: false }; })
+        .then((r) => { ready = true; return r; });
+      Promise.all([built, gone]).then(([{ next, real }]) => {
+        if (mine !== turn) return;
+        if (real) shownPC = which;
+        reveal(next, swap);
+      });
+    }
+
+    const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+    let down = null;
+    renderer.domElement.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (!down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ptr, camera);
+      let found = null;
+      if (!model) return;
+      // pièce isolée : un clic à côté d'elle revient au PC complet
+      if (focused) { if (!ray.intersectObject(model.parts[focused], true).length) select(null); return; }
+      for (const hit of ray.intersectObjects(model.root.children, true)) {
+        let o = hit.object;
+        while (o && !o.userData.id) o = o.parent;
+        if (o && o.userData.id !== "case" && o.visible) { found = o.userData.id; break; }
+      }
+      select(found);
+    });
+
+    const toggle = (id, fn) => ($(id).onclick = () => fn($(id).classList.toggle("on")));
+    toggle("#rotate", (v) => (controls.autoRotate = v));
+    toggle("#glass", (v) => { glassOn = v; highlight(); });
+    toggle("#fans", (v) => (spin = v));
+    $("#more").onclick = () => {
+      const open = $("#extra").hidden;
+      $("#extra").hidden = !open;
+      $("#more").setAttribute("aria-expanded", open);
+      $("#more").classList.toggle("on", open);
+    };
+    toggle("#ambiance", (v) => (ambiance = v));
+    toggle("#xray", (v) => { xray = v; highlight(); });
+    $("#explode").oninput = (e) => (explode = e.target.value / 100);
+    $("#reset").onclick = () => { select(null); tween = null; home(); explode = 0; $("#explode").value = 0; };
+
+    view = { load, highlight };
+    load();
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
+      shown += (explode - shown) * Math.min(1, dt * 8);
+      if (!model) return;
+      if (zoom) {
+        zoom.t = Math.min(1, zoom.t + Math.min(raw, 0.1) / zoom.seconds);
+        const k = zoom.to ? 1 - (1 - zoom.t) ** 3 : zoom.t ** 3;      // grandit en freinant, rétrécit en accélérant
+        zoom.root.scale.setScalar(zoom.from + (zoom.to - zoom.from) * k);
+        if (zoom.t === 1) { const { done } = zoom; zoom = null; done(); }
+      }
+      if (!model) return;
+      for (const g of Object.values(model.parts)) g.position.copy(g.userData.explode).multiplyScalar(focused ? 0 : shown);
+      if (spin) model.spinners.forEach((s) => (s.rotation.z -= dt * 7));
+      if (tween) {
+        tween.t = Math.min(1, tween.t + Math.min(raw, 0.25) / 0.7);
+        const k = tween.t * tween.t * (3 - 2 * tween.t);
+        camera.position.lerpVectors(tween.p0, tween.p1, k);
+        controls.target.lerpVectors(tween.t0, tween.t1, k);
+        if (tween.t === 1) tween = null;
+      }
+      controls.update();
+      draw();
+      placeTags();
+    });
+  }
+
+  init3D().catch((e) => {
+    $("#loader").hidden = true;
+    console.error(e);
+    $("#view").innerHTML = '<p class="muted" style="text-align:center;padding-top:40vh">La 3D n\'a pas pu charger (connexion internet nécessaire).</p>';
+  });
+})();
