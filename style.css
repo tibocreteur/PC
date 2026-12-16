@@ -27,7 +27,7 @@ nav a:hover{text-decoration:underline;text-underline-offset:4px}
 .switch button{border:0;border-radius:7px;color:#86d9a1;text-transform:uppercase;font-weight:700;padding:9px 14px}
 .switch button.on{background:#86d9a1;color:#112529}
 
-#stage{position:relative;height:100vh;min-height:680px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;height:100vh;min-height:680px;overflow:hidden;background:#061217}
 #view,#tags{position:absolute;inset:0}
 #view canvas{display:block;cursor:grab}
 #tags{z-index:1;pointer-events:none;overflow:hidden}
@@ -40,19 +40,23 @@ nav a:hover{text-decoration:underline;text-underline-offset:4px}
 .hud{position:absolute;z-index:2}
 .tl{top:92px;left:32px;pointer-events:none;max-width:320px}
 .tl #tag{display:none}
-.tl #source{margin-top:8px}
+.tl #source{margin-top:8px;font:400 14px/1.4 var(--sans);color:#93b5a6}
 
-.list{top:178px;bottom:24px;left:32px;width:310px;z-index:3;display:flex;flex-direction:column;pointer-events:none}
+.list{top:178px;bottom:24px;left:32px;width:360px;z-index:3;display:flex;flex-direction:column;pointer-events:none}
 .list>*{pointer-events:auto}
 .list .rows{order:-1}
-.list .total{margin-top:auto;padding-top:20px;font:400 min(12vw,21vh)/1 var(--num);color:var(--head);white-space:nowrap;pointer-events:none}
+.list .total{margin-top:auto;padding-top:20px;font:400 min(11vw,16vh)/1 var(--num);color:var(--head);white-space:nowrap;pointer-events:none}
 .list .sum{font-size:14px;margin:10px 0 2px;letter-spacing:-.01em}
-.list .gap{font:400 11px/1.5 var(--mono);color:var(--mut)}
-.list .rows{display:flex;flex-direction:column;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:12px;background:rgba(7,19,22,.86);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.list .rows button{display:flex;align-items:center;gap:10px;flex:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:clamp(4px,.9vh,9px) 12px;text-align:left}
-.list .rows button:last-child{border-bottom:0}
-.list .rows button b{margin-left:auto;font-weight:700;white-space:nowrap}
-.list .rows em{font-style:normal;min-width:64px;text-align:right;white-space:nowrap;font-size:11px}
+.list .gap{font:400 13px/1.5 var(--sans);color:#93b5a6}
+.list .rows{display:flex;flex-direction:column;min-height:0;overflow:auto;border-radius:14px;background:#0d2127;scrollbar-width:thin;scrollbar-color:var(--line) transparent;font:400 15px/1.3 var(--sans)}
+.list .cols,.list .rows button{display:grid;grid-template-columns:1fr 72px 92px;align-items:center;gap:8px;flex:none;padding:clamp(4px,.7vh,10px) 10px clamp(4px,.7vh,10px) 16px;text-align:right}
+.list .cols{position:sticky;top:0;z-index:1;background:#0d2127;border-bottom:1px solid var(--line);font-size:12px;color:#93b5a6;padding-top:10px;padding-bottom:8px}
+.list .cols span:first-child,.list .rows button span:first-child{text-align:left}
+.list .rows button{border:0;border-radius:0;font:inherit;color:#e8fff1;letter-spacing:0;text-transform:none}
+.list .rows button:nth-child(odd){background:#11282f}
+.list .rows button b{font-weight:500;font-size:16px;white-space:nowrap}
+.list .rows em{font-style:normal;white-space:nowrap;font-size:14px}
+.list .rows em span{display:inline-block;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,currentColor 15%,transparent)}
 .list .rows button:hover{background:var(--soft)}
 .list .rows button.on{background:var(--mint);color:var(--ink)}
 .list .rows button.on em span{color:var(--ink)}
@@ -162,7 +166,8 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   #view{inset:100px 0 230px}#tags{display:none}
   .list{top:auto;bottom:80px;left:0;width:100%;padding:0 12px}
   .list .total{font-size:17vw;padding-top:6px}.list .gap{margin-bottom:8px}
-  .list .rows{flex-direction:row;overflow-x:auto;scrollbar-width:none}
+  .list .rows{flex-direction:row;overflow-x:auto;scrollbar-width:none}.list .cols{display:none}
+  .list .rows button{display:flex;gap:10px}.list .rows button b{margin-left:4px}
   .list .rows button{border-bottom:0;border-right:1px solid var(--line)}
   .tools{left:8px;right:8px;width:auto;max-width:none;bottom:10px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
   .tools button{white-space:nowrap}

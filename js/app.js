@@ -95,7 +95,7 @@
     const sum = t.paid ? `à la revente. Payé ${eur(t.paid)} ${data.bought}` : `à la revente, ${eur(t.neuf)} neuf`;
     const gap = t.bought ? `<p class="gap">${trend(t.gap)} par rapport à l'achat, sur les pièces cotées</p>` : "";
     $("#list").innerHTML = `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
-      `<div class="rows">` + rows.map(({ p, l }) =>
+      `<div class="rows"><div class="cols"><span>Pièce</span><span>Revente</span><span>Depuis l'achat</span></div>` + rows.map(({ p, l }) =>
         `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
         `<b>${l?.occ != null ? eur(l.occ) : "sans cote"}</b><em>${p.paid && l?.occ != null ? trend(Math.round(l.occ - p.paid)) : ""}</em></button>`).join("") + `</div>`;
   }
@@ -250,7 +250,8 @@
     const composer = new EffectComposer(renderer,
       new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.4, 1.0));   // force, rayon, seuil
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.4, 1.0);   // force, rayon, seuil
+    composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const fit = () => { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(host.clientWidth, host.clientHeight); };
     addEventListener("resize", fit); fit();
@@ -289,27 +290,30 @@
       const old = backdrops[key];
       if (old && old.userData.w === w && old.userData.h === h) return old;
       old?.dispose();
-      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const c = document.createElement("canvas"), dpr = Math.min(devicePixelRatio, 2);   // traits nets sur écran dense
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       const x = c.getContext("2d");
-      x.fillStyle = "#0b191b"; x.fillRect(0, 0, w, h);
-      let seed = 7;                                              // même mosaïque à chaque fois
-      const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-      const tones = ["#0f2326", "#122a2d", "#163336", "#1b3d3a", "#24504a", "#326b4e"];
-      for (let py = 0; py < h; py += 22) for (let px = 0; px < w; px += 28) {
-        const low = Math.max(0, (py / h - 0.45) / 0.55);          // la mosaïque monte du bas
-        const r = rnd(), tone = rnd(), spark = rnd();
-        if (r > low * 0.9 + 0.02) continue;
-        x.fillStyle = spark > 0.985 ? "#b5561f" : spark > 0.965 ? "#6fae85" : tones[Math.floor(tone * tones.length)];
-        x.globalAlpha = 0.35 + 0.65 * low;
-        x.fillRect(px, py, 28, 22);
+      x.scale(dpr, dpr);
+      x.fillStyle = "#061217"; x.fillRect(0, 0, w, h);            // bleu nuit
+      // Plan d'architecte : petites cases fines, et des croix qui découpent des cases quatre fois plus grandes
+      const cell = w < 600 ? 56 : 88, big = cell * 3, arm = 13, thin = 1 / dpr;   // thin : un pixel réel
+      const line = (px, py, lw, lh, alpha) => { x.fillStyle = `rgba(134,217,161,${alpha})`; x.fillRect(px, py, lw, lh); };
+      const x0 = Math.round(w / 2) % big, y0 = Math.round(h / 2) % big;
+      for (let px = x0 % cell; px < w; px += cell) line(px, 0, thin, h, 0.24);
+      for (let py = y0 % cell; py < h; py += cell) line(0, py, w, thin, 0.24);
+      for (let px = x0 - big; px < w + big; px += big) for (let py = y0 - big; py < h + big; py += big) {
+        line(px - arm, py, arm * 2 + thin, thin, 1);
+        line(px, py - arm, thin, arm * 2 + thin, 1);
       }
-      x.globalAlpha = 1;
-      x.fillStyle = "rgba(0,0,0,.16)";
-      for (let px = 0; px < w; px += 4) x.fillRect(px, 0, 1, h);
+      if (innerWidth <= 860) for (const [from, to] of [[0, 90], [h, h - 90]]) {   // écran étroit : la grille s'efface au lieu de s'arrêter net
+        const fade = x.createLinearGradient(0, from, 0, to);
+        fade.addColorStop(0, "#061217"); fade.addColorStop(1, "rgba(6,18,23,0)");
+        x.fillStyle = fade; x.fillRect(0, Math.min(from, to), w, 90);
+      }
       if (compensate) {
         const lin = (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
         const srgb = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
-        const img = x.getImageData(0, 0, w, h), d = img.data;
+        const img = x.getImageData(0, 0, c.width, c.height), d = img.data;
         for (let i = 0; i < d.length; i += 4) {
           const c3 = [lin(d[i]), lin(d[i + 1]), lin(d[i + 2])], min = Math.min(...c3);
           const lift = Math.sqrt(min / 6.25) - min;                 // inverse du « toe » de NeutralToneMapping
@@ -318,7 +322,7 @@
         x.putImageData(img, 0, 0);
       }
       const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
+      t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
       t.userData = { w, h };
       return (backdrops[key] = t);
     }
@@ -353,16 +357,29 @@
       }
     }
 
+    // Changement de PC : en rétrécissant, les lumières et les traits se concentrent sur quelques pixels.
+    // On les éteint avec la taille, sinon le PC finit en boule éblouissante.
+    let faded = 1;
+    function fadeWithSize() {
+      const size = Math.min(1, model.root.scale.x);
+      if (size !== faded) model.root.traverse((o) => {
+        if (o.isLineSegments) o.material.opacity = (o.material.userData.full ??= o.material.opacity) * size;
+      });
+      faded = size;
+      bloom.strength = 0.34 * size;
+      return size;
+    }
     function draw() {
+      const size = fadeWithSize();
       const on = ambiance && !focused;
       const lit = on && !!model.lights;      // le schéma n'a pas de RGB bleu : il garde son éclairage
       scene.background = backdrop(on);
       renderer.toneMapping = THREE.NeutralToneMapping;   // ACES vire le bleu au violet
       const shot = !!focused;
       scene.environment = shot ? studioHDRI : room;
-      scene.environmentIntensity = lit ? 0.14 : shot ? 1.35 : 0.55;
+      scene.environmentIntensity = lit ? (xray ? (pc === "old" ? 0.85 : 0.22) : 0.14) : shot ? 1.35 : 0.55;   // en rayons X, les pièces pleines restent lisibles
       scene.environmentRotation.y = shot ? controls.getAzimuthalAngle() : 0;
-      sun.intensity = lit ? 0.18 : shot ? 0 : 1.4;
+      sun.intensity = lit ? (xray ? (pc === "old" ? 0.9 : 0.22) : 0.18) : shot ? 0 : 1.4;
       $("#stage").classList.toggle("studio", shot);
       key.visible = shot;
       if (shot) {
@@ -370,7 +387,7 @@
         key.target.position.copy(controls.target);
       }
       renderer.toneMappingExposure = !shot && model.lights ? 0.75 : 1;
-      model.lights?.forEach((l) => (l.intensity = l.userData.power * (on ? 0.4 : focused ? 0 : 0.15) * rgb.power / 100));
+      model.lights?.forEach((l) => (l.intensity = l.userData.power * (on ? (xray ? 0.15 : 0.4) : focused ? 0 : 0.15) * rgb.power / 100 * size * size));
       if (on) composer.render(); else renderer.render(scene, camera);
     }
 
@@ -402,6 +419,48 @@
       if (wide) camera.setViewOffset(w, h, (right - left) / 2, 0, w, h);
       fly(new THREE.Vector3(0.3, 0.2, 1).normalize().multiplyScalar(Math.max(8, dist)).add(sphere.center), sphere.center.clone());
     }
+    // Rayons X : tout en arêtes (vert de l'en-tête, --bar) sauf carte graphique, carte mère, processeur et mémoire
+    const ghost = new THREE.MeshBasicMaterial({ visible: false });
+    const edge = (opacity) => new THREE.LineBasicMaterial({ color: "#86d9a1", opacity, transparent: true, depthWrite: false });
+    const edgeIn = edge(0.45), edgeCase = edge(0.3), edgeSolid = edge(0.18);
+    const SOLID = new Set(["gpu", "mobo", "cpu", "ram"]);
+    // Pièce trop fine pour ses arêtes (ailettes du radiateur) : son contour et quelques ailettes régulières
+    function slats(geometry, count = 36) {
+      geometry.computeBoundingBox();
+      const { min, max } = geometry.boundingBox, size = max.clone().sub(min);
+      const [long, mid, thin] = ["x", "y", "z"].sort((i, j) => size[j] - size[i]);
+      const points = [];
+      const seg = (a, b) => [a, b].forEach((p) => points.push(new THREE.Vector3(...["x", "y", "z"].map((k) => p[k]))));
+      const at = (u, v, t) => ({ [long]: u, [mid]: v, [thin]: t });
+      for (const t of [min[thin], max[thin]]) {
+        for (const v of [min[mid], max[mid]]) seg(at(min[long], v, t), at(max[long], v, t));
+        for (let i = 0; i <= count; i++) seg(at(min[long] + (size[long] * i) / count, min[mid], t), at(min[long] + (size[long] * i) / count, max[mid], t));
+      }
+      for (const u of [min[long], max[long]]) for (const v of [min[mid], max[mid]]) seg(at(u, v, min[thin]), at(u, v, max[thin]));
+      return new THREE.BufferGeometry().setFromPoints(points);
+    }
+    // Longueur d'arêtes rapportée à la surface de la pièce, à l'échelle de la scène
+    function density(mesh, edges) {
+      const p = edges.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3();
+      let length = 0;
+      for (let i = 0; i < p.count; i += 2) length += a.fromBufferAttribute(p, i).distanceTo(b.fromBufferAttribute(p, i + 1));
+      mesh.updateWorldMatrix(true, false);
+      mesh.geometry.computeBoundingBox();
+      const s = a.setFromMatrixScale(mesh.matrixWorld).x, d = mesh.geometry.boundingBox.getSize(b);
+      return length / (2 * (d.x * d.y + d.y * d.z + d.z * d.x) * s);
+    }
+    function outline(mesh, material) {
+      if (!mesh.userData.edges) {                               // calculées une seule fois par pièce
+        let geometry = new THREE.EdgesGeometry(mesh.geometry, 32);
+        const dense = density(mesh, geometry);
+        if (dense > 30) { geometry.dispose(); geometry = slats(mesh.geometry); }
+        else if (dense > 5) { material = material.clone(); material.opacity *= Math.max(0.4, 5 / dense); }
+        const lines = new THREE.LineSegments(geometry, material);
+        lines.raycast = () => {};                               // le clic vise la pièce, pas ses traits
+        mesh.add((mesh.userData.edges = lines));
+      }
+      return mesh.userData.edges;
+    }
     function highlight() {
       if (!model) return;
       const only = selected && model.parts[selected] ? selected : null;
@@ -409,12 +468,20 @@
         g.visible = !only || id === only;
         g.traverse((o) => {
           if (!o.material || o.isLine || Array.isArray(o.material)) return;
-          const m = o.material;
-          m.userData.base ??= { t: m.transparent, o: m.opacity, w: m.depthWrite };
-          o.userData.own ??= (o.material = m.clone());
-          const mm = o.material, b = m.userData.base;
+          if (!o.userData.own) {
+            const m = o.material;
+            m.userData.base ??= { t: m.transparent, o: m.opacity, w: m.depthWrite };
+            o.userData.own = m.clone();
+            o.userData.base = m.userData.base;
+          }
+          const mm = o.userData.own, b = o.userData.base;
+          const see = xray && !SOLID.has(id) && id !== selected;   // toujours la pièce entière
+          o.material = see ? ghost : mm;
+          const lined = xray && id !== selected;                // les pièces pleines gardent aussi un contour
+          if (lined) outline(o, !see ? edgeSolid : id === "case" ? edgeCase : edgeIn);
+          if (o.userData.edges) o.userData.edges.visible = lined;
+          if (see) return;
           const faded = xray && id === "case";
-          mm.wireframe = xray && id !== selected && !mm.map;
           mm.transparent = faded || b.t;
           mm.opacity = faded ? Math.min(b.o, 0.12) : b.o;
           mm.depthWrite = faded ? false : b.w;
@@ -445,7 +512,7 @@
       document.querySelectorAll("#swatches button").forEach((x) => x.classList.toggle("on", x.dataset.c === rgb.color));
       $("#rgbopen").style.setProperty("--led", rgb.color);
       if (!model) return;
-      model.root.traverse((o) => { const m = o.material; if (m?.userData.rgb) (m.uniforms?.uColor.value ?? m.color).set(rgb.color).multiplyScalar(m.userData.rgb * 0.6 * rgb.power / 100); });
+      model.root.traverse((o) => { const m = o.userData.own ?? o.material; if (m?.userData.rgb) (m.uniforms?.uColor.value ?? m.color).set(rgb.color).multiplyScalar(m.userData.rgb * 0.6 * rgb.power / 100); });
       model.lights?.forEach((l) => l.color.set(rgb.color));
       $("#rgbopen").hidden = !model.lights;
       if (!model.lights) openRGB(false);
@@ -461,22 +528,6 @@
     $("#rgbreset").onclick = () => change(rgbDefault());
 
     // Vidéo de l'écran du watercooling : choisie sur le site, gardée dans le navigateur (IndexedDB)
-    const videoPicker = Object.assign(document.createElement("input"), { type: "file", accept: "video/mp4,video/webm" });
-    const useVideo = (src) => { window.PC3D.setScreen(src); $("#videoreset").hidden = !src; };
-    Models3D.get("screen-video").then((src) => { if (src) useVideo(src); }).catch(console.warn);
-    $("#videopick").onclick = () => { videoPicker.value = ""; videoPicker.click(); };
-    videoPicker.onchange = () => {
-      const file = videoPicker.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        useVideo(reader.result);
-        Models3D.put("screen-video", reader.result)
-          .catch(() => alert("Vidéo affichée, mais trop lourde pour être enregistrée."));
-      };
-      reader.readAsDataURL(file);
-    };
-    $("#videoreset").onclick = () => { useVideo(null); Models3D.del("screen-video"); };
-
     function show(next) {
       if (model) {
         scene.remove(model.root);
@@ -492,9 +543,11 @@
       const which = pc;
       for (const [id, g] of Object.entries(next.parts)) {
         g.position.set(0, 0, 0);
-        window.PC3D.getLoader(renderer).then((l) => Models3D.apply(THREE, which + "." + id, g, l))
-          .then((done) => { if (done && model === next) highlight(); })
-          .catch((err) => { console.error(err); alert("Modèle illisible : utilise un fichier .glb sans compression Draco."); });
+        // Seulement si un modèle a été importé sur cet appareil ; un navigateur sans stockage n'est pas une erreur
+        Models3D.get(which + "." + id).catch(() => null)
+          .then((rec) => rec && window.PC3D.getLoader(renderer).then((l) => Models3D.apply(THREE, which + "." + id, g, l))
+            .then((done) => { if (done && model === next) highlight(); })
+            .catch((err) => { console.error(err); alert("Le modèle importé pour « " + id + " » ne s'ouvre pas sur cet appareil."); }));
       }
     }
     // Changement de PC : l'actuel rétrécit jusqu'à disparaître, puis le suivant grandit de 0 à 100 %

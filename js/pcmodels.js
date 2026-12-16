@@ -47,42 +47,6 @@ window.PC3D = (() => {
     return [name, scene];
   }
 
-  // Écran LCD : la vidéo en boucle (en data: pour que WebGL l'accepte aussi en file://)
-  let video = null, player = null, original = null, custom = null;
-  const play = (src) => {
-    player.src = src;
-    player.play().catch(() => addEventListener("pointerdown", () => player.play(), { once: true }));
-  };
-  // src = data URL d'une vidéo choisie sur le site, ou null pour revenir à l'originale
-  function setScreen(src) {
-    custom = src;
-    if (player) play(src || original);
-  }
-  function screenTexture(THREE) {
-    return (video ??= new Promise((ok, ko) => {
-      const s = document.createElement("script");
-      s.src = "models/screen.js";
-      s.onload = () => {
-        original = window.SCREEN_VIDEO;
-        delete window.SCREEN_VIDEO;
-        player = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true });
-        const tex = new THREE.VideoTexture(player);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.userData.keep = true;
-        player.addEventListener("loadedmetadata", () => {
-          tex.dispose();                                   // nouvelle taille : texture recréée
-          const r = player.videoWidth / player.videoHeight; // recadrée au carré, sans déformer
-          tex.repeat.set(Math.min(1, 1 / r), Math.min(1, r));
-          tex.offset.set((1 - tex.repeat.x) / 2, (1 - tex.repeat.y) / 2);
-        });
-        play(custom || original);
-        ok(tex);
-      };
-      s.onerror = () => { video = null; ko(new Error("Fichier manquant : models/screen.js")); };
-      document.head.appendChild(s);
-    }));
-  }
-
   // La texture du processeur dit « 7800X3D » : on recouvre la ligne avec le métal voisin et on réécrit 9800X3D
   const relabelled = new Map();
   function relabelCPU(THREE, renderer, map) {
@@ -394,7 +358,7 @@ window.PC3D = (() => {
     put(part("gpu", [-2, -4, 17]), "graphics-card",
       [MB[0] - 0.0072 - 0.0642, MB[1] - 0.0326 - 0.0335, MB[2] - 0.0341 + 0.0866]);
 
-    // Watercooling : bloc + écran, radiateur en haut, 3 ventilateurs dessous, 2 tuyaux
+    // Watercooling : bloc, radiateur en haut, 3 ventilateurs dessous, 2 tuyaux
     const co = part("cooler", [0, 9, 9]);
     const BLOCK = [MB[0] - 0.0056 - 0.0321, MB[1] + 0.0626 - 0.006, MB[2] + 0.0083];
     const block = put(co, "cooler-block", BLOCK);
@@ -402,13 +366,7 @@ window.PC3D = (() => {
     let white = null;                                                    // le blanc exact du boîtier
     cs.traverse((o) => { if (o.material?.name === "Material.001") white = o.material; });
     white ??= mat(0xffffff, 0, 0.57);
-    block.traverse((o) => { if (o.isMesh) o.material = white; });        // bloc et contour de l'écran
-    const tex = await screenTexture(THREE);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.0604, 0.0604), new THREE.MeshBasicMaterial({ map: tex }));
-    screen.position.set(BLOCK[0] - 0.0312, BLOCK[1], BLOCK[2]);
-    screen.rotation.y = -HALF;
-    co.add(screen);
-
+    block.traverse((o) => { if (o.isMesh) o.material = white; });        // bloc et contour de la face avant
     const RAD = [-0.0468, 0.217, -0.0037];
     const rad = put(co, "cooler-radiator", RAD);
     // long côté vers l'avant (+Z), face des ventilateurs vers le bas
@@ -450,5 +408,5 @@ window.PC3D = (() => {
     return { root, parts, glass, spinners, lights };
   }
 
-  return { build, getLoader, setScreen };
+  return { build, getLoader };
 })();
