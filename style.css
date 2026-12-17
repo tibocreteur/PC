@@ -200,8 +200,12 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
 /* grand écran : la liste est posée dans les cases du fond (colonnes = 2 + 1 + 1 cases de 88 px, 2 lignes par case) */
 @media(min-width:861px) and (orientation:landscape),(min-width:1101px){
   .list{width:353px}
-  .list .rows{background:none;border-radius:0;border-top:1px solid #5eff883d}
-  .list .cols,.list .rows button{grid-template-columns:176px 88px 88px;gap:0;height:var(--row,44px);padding:0;border-bottom:1px solid #5eff883d}
+  /* un trait par ligne, en haut de la ligne et aussi fin que la grille : il tombe pile dessus */
+  .list .rows{background:none;border-radius:0;border-bottom:var(--hair,1px) solid #5eff883d}
+  .list .cols,.list .rows button{grid-template-columns:176px 88px 88px;gap:0;height:var(--row,44px);padding:0;border:0}
+  .list .rows button{border-top:var(--hair,1px) solid #5eff883d}
+  .list .rows button.sumrow{color:#5eff88;font-weight:700;cursor:default;background:none}
+  .list .rows button.sumrow b{font-weight:700}
   .list .cols{position:static;background:none}
   .list[data-grid] .total,.list[data-grid] .sum,.list[data-grid] .gap{position:absolute;margin:0;padding:0}
   .list[data-grid] .score{position:absolute;left:var(--sx);top:var(--sy);margin:0;font-size:var(--s);line-height:1;white-space:nowrap}
@@ -219,6 +223,11 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .list .rows button,.list .rows button:nth-child(odd){background:none}
   .list .rows button:hover{background:#5eff881a}
   .list .rows button.on{background:var(--mint)}
+  /* gain ou perte : toute la case de la grille est colorée, pas une pastille dedans */
+  .list .rows button>em{align-self:stretch;display:flex;padding:0}
+  .list .rows em span{flex:1;display:flex;align-items:center;justify-content:flex-end;margin-left:var(--hair,1px);padding:0 10px;font-weight:600}
+  .list .rows em span.up{background:#5eff88;color:var(--ink)}.list .rows em span.down{background:var(--alert);color:#fff}   /* le rouge des étiquettes du PC */
+  .plus{position:absolute;z-index:4;pointer-events:none;background:#5eff88}
 }
 /* grand écran : la fiche, posée sur 4 cases du fond, reprend les blocs de la section Bilan (vert plein, tuiles, gros chiffres pixel) */
 @media(min-width:861px) and (orientation:landscape),(min-width:1101px){

@@ -109,7 +109,8 @@
     $("#list").innerHTML = score + `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
       `<div class="rows"><div class="cols"><span>Pièce</span><span>Revente</span><span>Depuis l'achat</span></div>` + rows.map(({ p, l }) =>
         `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
-        `<b>${l?.occ != null ? eur(l.occ) : "sans cote"}</b><em>${p.paid && l?.occ != null ? trend(Math.round(l.occ - p.paid)) : ""}</em></button>`).join("") + `</div>`;
+        `<b>${l?.occ != null ? eur(l.occ) : "sans cote"}</b><em>${p.paid && l?.occ != null ? trend(Math.round(l.occ - p.paid)) : ""}</em></button>`).join("") +
+      `<button class="sumrow" disabled><span>Total</span><b>${eur(t.occ)}</b><em>${t.bought ? trend(t.gap) : ""}</em></button></div>`;
   }
 
   let wallKey = "";
@@ -229,16 +230,16 @@
     const line = (max) => y0 % cell + Math.floor((max - y0 % cell) / cell) * cell;
     const top = parseFloat(list.style.top) || y0 % cell + Math.ceil((110 - y0 % cell) / cell) * cell;
     const base = line(h - 62);                                    // ligne sur laquelle le chiffre repose
-    const rows = Math.max(...Object.values(PCS).map((d) => d.parts.length)) + 1;
+    const rows = Math.max(...Object.values(PCS).map((d) => d.parts.length)) + 2;   // en-tête et total compris
     const m = document.createElement("canvas").getContext("2d");
     m.font = '400 100px "Setup Pix"';
     const t = m.measureText(eur(totals(pc).occ));
     const ink = (t.actualBoundingBoxAscent + t.actualBoundingBoxDescent) / 100;
     const score = PCS[pc].score;                                    // score : une case, une case plus haut que le prix
     let extra = score ? 2 : 0;
-    const fits = (cells, row) => top + rows * row + 8 <= base - (cells + extra) * cell;
+    const fits = (cells, row) => top + rows * row <= base - (cells + extra) * cell + 0.5;
     if (score && top + rows * cell / 3 + 8 > base - 3 * cell) extra = 1;   // écran bas : score collé au prix
-    const n = (2 * cell / ink) * t.width / 100 < w * 0.6 && fits(2, cell / 3) ? 2 : 1;
+    const n = w >= 1500 && (2 * cell / ink) * t.width / 100 < w * 0.6 && fits(2, cell / 3) ? 2 : 1;   // sur tablette, deux cases mordraient sur la 3D
     const row = fits(n, 44) ? 44 : cell / 3;                        // écran bas : lignes plus serrées
     const size = n * cell / ink;
     const inside = (size * (1 + (t.fontBoundingBoxAscent - t.fontBoundingBoxDescent) / 100)) / 2;   // ligne de base dans sa boîte
@@ -250,7 +251,8 @@
     set("--under", base - top);
     if (score) {                                                   // chiffres hauts d'une case exactement
       const s = m.measureText(score.value.toLocaleString("fr-FR"));
-      const tight = extra === 1, fs = (cell * (tight ? 60 : 100)) / (s.actualBoundingBoxAscent + s.actualBoundingBoxDescent);
+      const tight = extra === 1, near = top + rows * row + 12 > base - (n + extra) * cell,   // le total arrive au ras du score : chiffres un peu moins hauts
+        fs = (cell * (tight ? 60 : near ? 70 : 100)) / (s.actualBoundingBoxAscent + s.actualBoundingBoxDescent);
       const box = (fs * (1 + (s.fontBoundingBoxAscent - s.fontBoundingBoxDescent) / 100)) / 2;
       set("--s", fs);
       set("--sy", base - (n + extra - 1) * cell - (tight ? cell * 0.2 : 0) - (s.actualBoundingBoxDescent * fs) / 100 - box - top);
@@ -284,7 +286,7 @@
     }
     // grand écran : la liste des prix se cale sur les lignes de la grille
     const snap = (first, min) => first % cell + Math.ceil((min - first % cell) / cell) * cell;
-    const wide = !NARROW.matches, gx = snap(x0, 20) + (w < 1500 ? 0 : cell), gy = snap(y0, 110);   // colonne de gauche : une case après le bord, collée au bord sur tablette
+    const wide = !NARROW.matches, gx = snap(x0, 20) + (w < 1500 ? 0 : cell), gy = snap(y0, w < 1500 ? 90 : 110);   // colonne de gauche : une case après le bord, collée au bord sur tablette
     $("#list").style.left = wide ? gx + "px" : "";
     $("#list").style.top = wide ? gy + "px" : "";
     const head = $("#source").parentElement;
@@ -293,6 +295,17 @@
     const bar = document.querySelector("header");             // la barre : sept cases entières, en haut à droite, au bord de la fiche
     bar.style.cssText = wide ? `--c:${cell}px;transform:none;top:${y0 % cell}px;left:${x0 % cell + Math.floor((w - 20 - x0 % cell) / cell) * cell - 7 * cell}px` : "";
     lastGrid = { cell, x0, y0, w, h };
+    // la liste a des cases pleines : les croix du fond qui la touchent sont redessinées par-dessus
+    document.documentElement.style.setProperty("--hair", thin + "px");
+    document.querySelectorAll(".plus").forEach((el) => el.remove());
+    if (wide) for (let px = x0 - big; px < gx + 353 + arm; px += big) for (let py = y0 - big; py < h + big; py += big) {
+      if (px + arm < gx) continue;
+      for (const [l, t, lw, lh] of [[px - arm, py, arm * 2 + thin, thin], [px, py - arm, thin, arm * 2 + thin]]) {
+        const el = host.parentElement.appendChild(document.createElement("i"));
+        el.className = "plus";
+        el.style.cssText = `left:${l}px;top:${t}px;width:${lw}px;height:${lh}px`;
+      }
+    }
     layoutTotal();
     // la croix remplit une case de la grille, en bas à droite ; la barre ouverte a la même hauteur
     const last = (first, max) => first % cell + Math.floor((max - first % cell) / cell) * cell;
