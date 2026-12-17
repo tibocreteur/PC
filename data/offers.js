@@ -1,10 +1,10 @@
 window.OFFERS = {
-    "updated":  "2026-12-17T00:12:14",
+    "updated":  "2026-12-17T01:02:15",
     "items":  {
                   "new.cpu":  {
                                   "title":  "AMD Ryzen 7 9800X3D 4.7GHz Socket AM5 Boîte",
                                   "url":  "https://ledenicheur.fr/product.php?p=13951156",
-                                  "d":  "2026-12-17T00:12:03",
+                                  "d":  "2026-12-17T01:02:03",
                                   "offers":  [
                                                  {
                                                      "shop":  "AliExpress",
@@ -41,7 +41,7 @@ window.OFFERS = {
                   "new.gpu":  {
                                   "title":  "MSI GeForce RTX 5080 SUPRIM SOC 16 Go",
                                   "url":  "https://ledenicheur.fr/product.php?p=14365140",
-                                  "d":  "2026-12-17T00:12:05",
+                                  "d":  "2026-12-17T01:02:05",
                                   "offers":  [
 
                                              ]
@@ -49,7 +49,7 @@ window.OFFERS = {
                   "new.mobo":  {
                                    "title":  "MSI MPG B850 Edge Ti WIFI",
                                    "url":  "https://ledenicheur.fr/product.php?p=14363530",
-                                   "d":  "2026-12-17T00:12:06",
+                                   "d":  "2026-12-17T01:02:06",
                                    "offers":  [
                                                   {
                                                       "shop":  "Kaufland Marketplace",
@@ -91,22 +91,22 @@ window.OFFERS = {
                   "new.ram":  {
                                   "title":  "G.Skill Flare X5 DDR5 6000MHz 2x32GB (F5-6000J3040G32GX2-FX5)",
                                   "url":  "https://ledenicheur.fr/product.php?p=12917181",
-                                  "d":  "2026-12-17T00:12:07",
+                                  "d":  "2026-12-17T01:02:07",
                                   "offers":  [
                                                  {
-                                                     "shop":  "Kaufland Marketplace",
-                                                     "price":  1561.93,
-                                                     "url":  "https://ledenicheur.fr/go-to-shop/42189/offer/474730805?client_id=1551"
-                                                 },
-                                                 {
                                                      "shop":  "Amazon.fr",
-                                                     "price":  1569.51,
+                                                     "price":  1559.84,
                                                      "url":  "https://ledenicheur.fr/go-to-shop/18708/offer/B0CGQ3KS8X?client_id=1551"
                                                  },
                                                  {
                                                      "shop":  "Amazon.fr Marketplace",
-                                                     "price":  1569.51,
+                                                     "price":  1559.84,
                                                      "url":  "https://ledenicheur.fr/go-to-shop/26551/offer/B0CGQ3KS8X?client_id=1551"
+                                                 },
+                                                 {
+                                                     "shop":  "Kaufland Marketplace",
+                                                     "price":  1561.93,
+                                                     "url":  "https://ledenicheur.fr/go-to-shop/42189/offer/474730805?client_id=1551"
                                                  },
                                                  {
                                                      "shop":  "Hello Edge",
@@ -123,7 +123,7 @@ window.OFFERS = {
                   "new.cooler":  {
                                      "title":  "Lian Li HydroShift LCD 360",
                                      "url":  "https://ledenicheur.fr/product.php?p=14431918",
-                                     "d":  "2026-12-17T00:12:08",
+                                     "d":  "2026-12-17T01:02:08",
                                      "offers":  [
 
                                                 ]
@@ -131,7 +131,7 @@ window.OFFERS = {
                   "new.ssd":  {
                                   "title":  "Samsung 990 EVO Plus 2 To",
                                   "url":  "https://ledenicheur.fr/product.php?p=13885347",
-                                  "d":  "2026-12-17T00:12:09",
+                                  "d":  "2026-12-17T01:02:09",
                                   "offers":  [
                                                  {
                                                      "shop":  "Rue du Commerce Marketplace",
@@ -168,7 +168,7 @@ window.OFFERS = {
                   "new.ssd2":  {
                                    "title":  "Samsung 990 EVO SSD PCIe 5.0 M.2 2280 1 To",
                                    "url":  "https://ledenicheur.fr/product.php?p=13149533",
-                                   "d":  "2026-12-17T00:12:10",
+                                   "d":  "2026-12-17T01:02:10",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -200,7 +200,7 @@ window.OFFERS = {
                   "new.fans":  {
                                    "title":  "Be Quiet! Light Wings LX Reverse PWM 120mm 1-pack",
                                    "url":  "https://ledenicheur.fr/product.php?p=14642102",
-                                   "d":  "2026-12-17T00:12:11",
+                                   "d":  "2026-12-17T01:02:11",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -232,7 +232,7 @@ window.OFFERS = {
                   "new.case":  {
                                    "title":  "Asus TUF Gaming GT502 Plus",
                                    "url":  "https://ledenicheur.fr/product.php?p=14127383",
-                                   "d":  "2026-12-17T00:12:12",
+                                   "d":  "2026-12-17T01:02:13",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -269,7 +269,7 @@ window.OFFERS = {
                   "old.case":  {
                                    "title":  "MSI MAG Vampiric 300R",
                                    "url":  "https://ledenicheur.fr/product.php?p=5918414",
-                                   "d":  "2026-12-17T00:12:14",
+                                   "d":  "2026-12-17T01:02:14",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr Marketplace",

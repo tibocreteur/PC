@@ -90,11 +90,21 @@
   }
 
   // Colonne de gauche : total, puis chaque pièce de la plus chère à la moins chère
+  // Situe le score face aux médianes publiées par UL (data/bench.js, relu par update.ps1)
+  function compare(score) {
+    const gpu = window.BENCH?.gpu, avg = gpu?.[score.gpu], top = gpu?.["RTX 5090"];
+    if (!avg || !top) return "";
+    const gap = Math.round((score.nomad / avg - 1) * 100), day = window.BENCH.d.split("-").reverse().join("/");
+    return `<em class="${gap < -5 ? "low" : ""}" title="Ton Steel Nomad : ${score.nomad.toLocaleString("fr-FR")}. Médiane UL relevée le ${day} : ${avg.toLocaleString("fr-FR")}"><i>${gap > 0 ? "+" : ""}${gap} %</i><span>Steel Nomad, face à la<br>${score.gpu} moyenne</span></em>`
+      + `<em title="Médiane UL relevée le ${day}"><i>${Math.round((score.nomad / top) * 100)} %</i><span>Steel Nomad, sur une<br>RTX 5090, la plus puissante</span></em>`;
+  }
+
   function renderList(data, t) {
     const rows = data.parts.map((p) => ({ p, l: last(pc + "." + p.id) })).sort((a, b) => (b.l?.occ ?? -1) - (a.l?.occ ?? -1));
     const sum = t.paid ? `à la revente. Payé ${eur(t.paid)} ${data.bought}` : `à la revente, ${eur(t.neuf)} neuf`;
     const gap = t.bought ? `<p class="gap">${trend(t.gap)} par rapport à l'achat, sur les pièces cotées</p>` : "";
-    $("#list").innerHTML = `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
+    const score = data.score ? `<p class="score"><b>${data.score.value.toLocaleString("fr-FR")}</b><span>${data.score.label}<br>le ${data.score.date}</span>${compare(data.score)}</p>` : "";
+    $("#list").innerHTML = score + `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
       `<div class="rows"><div class="cols"><span>Pièce</span><span>Revente</span><span>Depuis l'achat</span></div>` + rows.map(({ p, l }) =>
         `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
         `<b>${l?.occ != null ? eur(l.occ) : "sans cote"}</b><em>${p.paid && l?.occ != null ? trend(Math.round(l.occ - p.paid)) : ""}</em></button>`).join("") + `</div>`;
@@ -104,12 +114,13 @@
   function renderPrices() {
     const data = PCS[pc], t = totals(pc);
     renderList(data, t);
+    document.dispatchEvent(new Event("liste"));   // recale le score et le prix sur la grille
     // redessiné seulement si les chiffres changent, pour ne pas rejouer les animations à chaque relecture
     const rows = data.parts.map((p) => ({ name: p.cat, paid: p.paid, occ: last(pc + "." + p.id)?.occ ?? null }));
     const key = pc + JSON.stringify(rows) + t.neuf;
     if (key !== wallKey) { wallKey = key; window.StatsWall?.({ rows, t, updated: PRICES.updated, bought: data.bought }); }
     const days = Math.max(0, Math.floor((Date.now() - new Date(PRICES.updated)) / 864e5));
-    $("#freshness").textContent = `Dernier relevé : ${new Date(PRICES.updated).toLocaleString("fr-FR")}${days ? " (il y a " + days + " j)" : ""}. Actualisation toutes les 10 minutes quand le T7 est branché.`;
+    $("#freshness").textContent = `Dernier relevé : ${new Date(PRICES.updated).toLocaleString("fr-FR")}${days ? " (il y a " + days + " j)" : ""}. ${location.protocol === "file:" ? "Actualisation toutes les 10 minutes quand le T7 est branché." : "Actualisation toutes les heures par GitHub."}`;
     $("#stats").innerHTML = [
       ["Revente estimée (pièces)", eur(t.occ)],
       [`Payé ${data.bought} (pièces)`, eur(t.paid)],
@@ -153,12 +164,19 @@
     renderPrices();
   }
 
+  // « Mes PC » : la liste se déplie, on choisit une machine par son nom
+  const openPCs = (open) => { $("#pcs").hidden = !open; $("#mine").setAttribute("aria-expanded", open); };
   $("#switch").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "mine") return openPCs($("#pcs").hidden);
+    openPCs(false);
     pc = b.dataset.pc;
-    document.querySelectorAll("#switch button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll("#pcs button").forEach((x) => x.classList.toggle("on", x === b));
+    $("#mine b").textContent = b.querySelector("b").textContent;
     render();
   };
+  addEventListener("click", (e) => { if (!e.target.closest("#switch")) openPCs(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") openPCs(false); });
   // Vrais modèles 3D
   const picker = Object.assign(document.createElement("input"), { type: "file", accept: ".glb" });
   $("#panel").onclick = async (e) => {
@@ -200,7 +218,100 @@
     document.head.appendChild(o);
   }, 60 * 1000);
 
+  // Grand écran : le prix total fait exactement deux cases de haut, posé sur les lignes de la grille
+  let lastGrid = null;
+  function layoutTotal() {
+    const list = $("#list");
+    if (!lastGrid || innerWidth <= 860) return list.removeAttribute("data-grid");
+    const { cell, y0, w, h } = lastGrid;
+    const line = (max) => y0 % cell + Math.floor((max - y0 % cell) / cell) * cell;
+    const top = parseFloat(list.style.top) || y0 % cell + Math.ceil((110 - y0 % cell) / cell) * cell;
+    const base = line(h - 62);                                    // ligne sur laquelle le chiffre repose
+    const rows = Math.max(...Object.values(PCS).map((d) => d.parts.length)) + 1;
+    const m = document.createElement("canvas").getContext("2d");
+    m.font = '400 100px "Setup Pix"';
+    const t = m.measureText(eur(totals(pc).occ));
+    const ink = (t.actualBoundingBoxAscent + t.actualBoundingBoxDescent) / 100;
+    const score = PCS[pc].score;                                    // score : une case, une case plus haut que le prix
+    let extra = score ? 2 : 0;
+    const fits = (cells, row) => top + rows * row + 8 <= base - (cells + extra) * cell;
+    if (score && top + rows * cell / 3 + 8 > base - 3 * cell) extra = 1;   // écran bas : score collé au prix
+    const n = (2 * cell / ink) * t.width / 100 < w * 0.6 && fits(2, cell / 3) ? 2 : 1;
+    const row = fits(n, 44) ? 44 : cell / 3;                        // écran bas : lignes plus serrées
+    const size = n * cell / ink;
+    const inside = (size * (1 + (t.fontBoundingBoxAscent - t.fontBoundingBoxDescent) / 100)) / 2;   // ligne de base dans sa boîte
+    const set = (k, v) => list.style.setProperty(k, v + "px");
+    set("--row", row);
+    set("--size", size);
+    set("--y", base - (t.actualBoundingBoxDescent * size) / 100 - inside - top);
+    set("--x", (t.actualBoundingBoxLeft * size) / 100);
+    set("--under", base - top);
+    if (score) {                                                   // chiffres hauts d'une case exactement
+      const s = m.measureText(score.value.toLocaleString("fr-FR"));
+      const fs = (cell * 100) / (s.actualBoundingBoxAscent + s.actualBoundingBoxDescent);
+      const box = (fs * (1 + (s.fontBoundingBoxAscent - s.fontBoundingBoxDescent) / 100)) / 2;
+      set("--s", fs);
+      set("--sy", base - (n + extra - 1) * cell - (s.actualBoundingBoxDescent * fs) / 100 - box - top);
+      set("--sx", (s.actualBoundingBoxLeft * fs) / 100);
+    }
+    list.setAttribute("data-grid", "");
+  }
+  document.fonts.load('100px "Setup Pix"').then(layoutTotal);
+  document.addEventListener("liste", layoutTotal);
+  // Fond quadrillé : dessine la grille et cale dessus la liste, le prix, la fiche et la croix.
+  // En dehors de la 3D : tout est en place dès l'ouverture, seul le PC arrive ensuite.
+  function drawGrid() {
+    const host = $("#view"), w = host.clientWidth, h = host.clientHeight;
+    const c = document.createElement("canvas"), dpr = Math.min(devicePixelRatio, 2);   // traits nets sur écran dense
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const x = c.getContext("2d");
+    x.scale(dpr, dpr);
+    x.fillStyle = "#061217"; x.fillRect(0, 0, w, h);            // bleu nuit
+    // Plan d'architecte : petites cases fines, et des croix qui découpent des cases quatre fois plus grandes
+    const cell = w < 600 ? 56 : 88, big = cell * 3, arm = 13, thin = 1 / dpr;   // thin : un pixel réel
+    const line = (px, py, lw, lh, alpha) => { x.fillStyle = `rgba(94,255,136,${alpha})`; x.fillRect(px, py, lw, lh); };
+    const x0 = Math.round(w / 2) % big, y0 = Math.round(h / 2) % big;
+    for (let px = x0 % cell; px < w; px += cell) line(px, 0, thin, h, 0.24);
+    for (let py = y0 % cell; py < h; py += cell) line(0, py, w, thin, 0.24);
+    for (let px = x0 - big; px < w + big; px += big) for (let py = y0 - big; py < h + big; py += big) {
+      line(px - arm, py, arm * 2 + thin, thin, 1);
+      line(px, py - arm, thin, arm * 2 + thin, 1);
+    }
+    // grand écran : la liste des prix se cale sur les lignes de la grille
+    const snap = (first, min) => first % cell + Math.ceil((min - first % cell) / cell) * cell;
+    const wide = innerWidth > 860, gx = snap(x0, 20) + cell, gy = snap(y0, 110);   // colonne de gauche : une case après le bord
+    $("#list").style.left = wide ? gx + "px" : "";
+    $("#list").style.top = wide ? gy + "px" : "";
+    const head = $("#source").parentElement;
+    head.style.left = wide ? gx + 10 + "px" : "";
+    head.style.top = wide ? gy - 28 + "px" : "";
+    const bar = document.querySelector("header");             // la barre : sept cases entières, en haut à droite, au bord de la fiche
+    bar.style.cssText = wide ? `--c:${cell}px;transform:none;top:${gy - cell}px;left:${x0 % cell + Math.floor((w - 20 - x0 % cell) / cell) * cell - 7 * cell}px` : "";
+    lastGrid = { cell, x0, y0, w, h };
+    layoutTotal();
+    // la croix remplit une case de la grille, en bas à droite ; la barre ouverte a la même hauteur
+    const last = (first, max) => first % cell + Math.floor((max - first % cell) / cell) * cell;
+    const tools = $("#fold").parentElement, right = w - last(x0, w - 8), bottom = h - last(y0, h - 8);
+    tools.style.setProperty("--cell", cell + "px");
+    tools.style.right = right + "px";
+    tools.style.bottom = bottom + "px";
+    const col = document.querySelector(".rcol");              // la fiche : mêmes cases que la liste, à droite
+    col.style.right = wide ? w - last(x0, w - 20) - 1 + "px" : "";
+    col.style.top = wide ? gy + "px" : "";
+    $("#list").style.bottom = wide ? "" : bottom + cell + 8 + "px";
+    document.querySelector(".rcol").style.bottom = wide ? bottom + cell + 8 + "px" : "";
+    if (innerWidth <= 860) for (const [from, to] of [[0, 90], [h, h - 90]]) {   // écran étroit : la grille s'efface au lieu de s'arrêter net
+      const fade = x.createLinearGradient(0, from, 0, to);
+      fade.addColorStop(0, "#061217"); fade.addColorStop(1, "rgba(6,18,23,0)");
+      x.fillStyle = fade; x.fillRect(0, Math.min(from, to), w, 90);
+    }
+    return c;
+  }
+  const paintGrid = () => ($("#view").style.background = `url(${drawGrid().toDataURL()}) 0 0 / 100% 100%`);
+
   render();
+  paintGrid();
+  addEventListener("resize", paintGrid);
   renderVersus();
 
   async function init3D() {
@@ -210,7 +321,7 @@
     await document.fonts.ready;
     const host = $("#view");
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(2);   // toujours en double résolution : les traits du rayon X paraissent deux fois plus fins
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -220,6 +331,7 @@
     const camera = new THREE.PerspectiveCamera(35, 1, 1, 1000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableZoom = false;   // la molette fait défiler la page, pas zoomer la 3D
+    controls.enablePan = false;    // déplacer ne change pas le pivot : voir pan ci-dessous
     controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
     controls.minDistance = 20; controls.maxDistance = 260;
     controls.addEventListener("start", () => { controls.autoRotate = false; $("#rotate").classList.remove("on"); });
@@ -228,6 +340,7 @@
     const home = () => {
       const k = Math.max(1, 1.25 / camera.aspect);
       camera.position.set(52 * k, 24 * k, 88 * k); controls.target.set(0, 0, 0);
+      pan.x = pan.y = 0;
     };
     const resize = () => {
       renderer.setSize(host.clientWidth, host.clientHeight);
@@ -236,9 +349,34 @@
     };
     function place() {
       const w = host.clientWidth, h = host.clientHeight;
-      if (w > 860) camera.setViewOffset(w, h, -Math.round(w * 0.17), 0, w, h); else camera.clearViewOffset();
-      camera.updateProjectionMatrix();
+      offset = w > 860 ? -Math.round(w * 0.12) : 0;
+      shift();
     }
+    // Déplacement (clic droit, Maj + glisser, ou deux doigts) : c'est l'image qui glisse, la caméra tourne
+    // toujours autour du centre du PC
+    var pan = { x: 0, y: 0 }, offset = 0, savedPan = null;
+    function shift() {
+      const w = host.clientWidth, h = host.clientHeight;
+      camera.setViewOffset(w, h, offset - pan.x, -pan.y, w, h);
+    }
+    const fingers = new Map();
+    let dragging = null;
+    const middle = () => [...fingers.values()].reduce((m, p) => [m[0] + p[0] / fingers.size, m[1] + p[1] / fingers.size], [0, 0]);
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2 || e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey || e.metaKey) dragging = middle();
+    });
+    addEventListener("pointermove", (e) => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (!dragging) return;
+      const m = middle(), w = host.clientWidth, h = host.clientHeight;
+      pan.x = Math.max(-w / 2, Math.min(w / 2, pan.x + m[0] - dragging[0]));   // le PC ne peut pas sortir de l'écran
+      pan.y = Math.max(-h / 2, Math.min(h / 2, pan.y + m[1] - dragging[1]));
+      dragging = m;
+      shift();
+    });
+    for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { fingers.delete(e.pointerId); dragging = null; });
     addEventListener("resize", resize); resize(); home();
 
     // Ambiance : fond noir, pièce éteinte, seul le PC est éclairé par son RGB, avec un halo autour des LED
@@ -290,26 +428,7 @@
       const old = backdrops[key];
       if (old && old.userData.w === w && old.userData.h === h) return old;
       old?.dispose();
-      const c = document.createElement("canvas"), dpr = Math.min(devicePixelRatio, 2);   // traits nets sur écran dense
-      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-      const x = c.getContext("2d");
-      x.scale(dpr, dpr);
-      x.fillStyle = "#061217"; x.fillRect(0, 0, w, h);            // bleu nuit
-      // Plan d'architecte : petites cases fines, et des croix qui découpent des cases quatre fois plus grandes
-      const cell = w < 600 ? 56 : 88, big = cell * 3, arm = 13, thin = 1 / dpr;   // thin : un pixel réel
-      const line = (px, py, lw, lh, alpha) => { x.fillStyle = `rgba(134,217,161,${alpha})`; x.fillRect(px, py, lw, lh); };
-      const x0 = Math.round(w / 2) % big, y0 = Math.round(h / 2) % big;
-      for (let px = x0 % cell; px < w; px += cell) line(px, 0, thin, h, 0.24);
-      for (let py = y0 % cell; py < h; py += cell) line(0, py, w, thin, 0.24);
-      for (let px = x0 - big; px < w + big; px += big) for (let py = y0 - big; py < h + big; py += big) {
-        line(px - arm, py, arm * 2 + thin, thin, 1);
-        line(px, py - arm, thin, arm * 2 + thin, 1);
-      }
-      if (innerWidth <= 860) for (const [from, to] of [[0, 90], [h, h - 90]]) {   // écran étroit : la grille s'efface au lieu de s'arrêter net
-        const fade = x.createLinearGradient(0, from, 0, to);
-        fade.addColorStop(0, "#061217"); fade.addColorStop(1, "rgba(6,18,23,0)");
-        x.fillStyle = fade; x.fillRect(0, Math.min(from, to), w, 90);
-      }
+      const c = drawGrid(), x = c.getContext("2d");
       if (compensate) {
         const lin = (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
         const srgb = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -346,14 +465,16 @@
         if (!show) continue;
         if (!t.center) {                                        // centre de la pièce, calculé une fois le PC à sa taille
           t.g.updateMatrixWorld(true);
-          t.center = new THREE.Box3().setFromObject(t.g).getCenter(new THREE.Vector3()).sub(t.g.position);
+          t.center = t.g.worldToLocal(new THREE.Box3().setFromObject(t.g).getCenter(new THREE.Vector3()));   // repère de la pièce
         }
-        spot.copy(t.center).add(t.g.position).project(camera);
+        t.g.localToWorld(spot.copy(t.center)).project(camera);
         const x = ((spot.x + 1) / 2) * w;
-        let y = ((1 - spot.y) / 2) * h;
-        while (placed.some((q) => Math.abs(q.x - x) < 190 && Math.abs(q.y - y) < 30)) y += 30;
-        placed.push({ x, y });
-        t.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+        const y = ((1 - spot.y) / 2) * h;
+        let drop = 0;                                           // le point reste sur la pièce, seule l'étiquette descend
+        while (placed.some((q) => Math.abs(q.x - x) < 190 && Math.abs(q.y - y - drop) < 30)) drop += 30;
+        placed.push({ x, y: y + drop });
+        t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        t.el.style.setProperty("--drop", drop + "px");
       }
     }
 
@@ -373,7 +494,8 @@
       const size = fadeWithSize();
       const on = ambiance && !focused;
       const lit = on && !!model.lights;      // le schéma n'a pas de RGB bleu : il garde son éclairage
-      scene.background = backdrop(on);
+      const halo = on && !xray;   // en rayons X, rendu direct : les traits gardent exactement le vert du site
+      scene.background = backdrop(halo);
       renderer.toneMapping = THREE.NeutralToneMapping;   // ACES vire le bleu au violet
       const shot = !!focused;
       scene.environment = shot ? studioHDRI : room;
@@ -388,7 +510,7 @@
       }
       renderer.toneMappingExposure = !shot && model.lights ? 0.75 : 1;
       model.lights?.forEach((l) => (l.intensity = l.userData.power * (on ? (xray ? 0.15 : 0.4) : focused ? 0 : 0.15) * rgb.power / 100 * size * size));
-      if (on) composer.render(); else renderer.render(scene, camera);
+      if (halo) composer.render(); else renderer.render(scene, camera);
     }
 
     // Pièce cliquée : montrée seule, sans ambiance, cadrée selon la taille de l'écran
@@ -400,29 +522,34 @@
       const was = focused;
       focused = id;
       if (!id) {
+        if (savedPan) { pan.x = savedPan.x; pan.y = savedPan.y; savedPan = null; }
         place();
         controls.minDistance = 20;
         if (was && saved) fly(saved.position, saved.target);
         saved = null;
         return;
       }
-      if (!was) saved = { position: camera.position.clone(), target: controls.target.clone() };
+      if (!was) { saved = { position: camera.position.clone(), target: controls.target.clone() }; savedPan = { ...pan }; }
+      pan.x = pan.y = 0;                                        // la pièce isolée arrive au centre
       const g = model.parts[id];
       g.updateMatrixWorld(true);
-      const sphere = new THREE.Box3().setFromObject(g).translate(g.position.clone().negate()).getBoundingSphere(new THREE.Sphere());
+      const sphere = new THREE.Box3().setFromObject(id === "fans" ? g.children[0].children[1] : g).translate(g.position.clone().negate()).getBoundingSphere(new THREE.Sphere());
       // place libre entre le panneau des prix (à gauche) et la fiche (à droite)
       const w = host.clientWidth, h = host.clientHeight, wide = w > 860;
       const left = wide ? Math.round(innerWidth * 0.4) : 0, right = wide ? 390 : 0;
       const room = Math.max(200, Math.min(w - left - right, h - 120));
-      const dist = (sphere.radius * h) / (Math.tan((camera.fov * Math.PI) / 360) * 0.68 * room);
+      // diamètre visé à l'écran : grand écran, on profite de tout l'espace entre la liste (465 px) et la fiche
+      const size = wide ? Math.max(0.68 * room, 0.8 * Math.min(w - 842, h - 120)) : 0.68 * room;
+      const dist = (sphere.radius * h) / (Math.tan((camera.fov * Math.PI) / 360) * size);
       controls.minDistance = 3;
-      if (wide) camera.setViewOffset(w, h, (right - left) / 2, 0, w, h);
+      offset = wide ? (right - left) / 2 : 0;
+      shift();
       fly(new THREE.Vector3(0.3, 0.2, 1).normalize().multiplyScalar(Math.max(8, dist)).add(sphere.center), sphere.center.clone());
     }
-    // Rayons X : tout en arêtes (vert de l'en-tête, --bar) sauf carte graphique, carte mère, processeur et mémoire
+    // Rayons X : tout en arêtes (vert vif du site) sauf carte graphique, carte mère, processeur et mémoire
     const ghost = new THREE.MeshBasicMaterial({ visible: false });
-    const edge = (opacity) => new THREE.LineBasicMaterial({ color: "#86d9a1", opacity, transparent: true, depthWrite: false });
-    const edgeIn = edge(0.45), edgeCase = edge(0.3), edgeSolid = edge(0.18);
+    const edge = (opacity) => new THREE.LineBasicMaterial({ color: "#5eff88", opacity, transparent: true, depthWrite: false, toneMapped: false });
+    const edgeIn = edge(0.62), edgeCase = edge(0.6), edgeSolid = edge(0.3);
     const SOLID = new Set(["gpu", "mobo", "cpu", "ram"]);
     // Pièce trop fine pour ses arêtes (ailettes du radiateur) : son contour et quelques ailettes régulières
     function slats(geometry, count = 36) {
@@ -454,7 +581,7 @@
         let geometry = new THREE.EdgesGeometry(mesh.geometry, 32);
         const dense = density(mesh, geometry);
         if (dense > 30) { geometry.dispose(); geometry = slats(mesh.geometry); }
-        else if (dense > 5) { material = material.clone(); material.opacity *= Math.max(0.4, 5 / dense); }
+        else if (dense > 3) { material = material.clone(); material.opacity *= Math.max(0.2, 3 / dense); }   // pièces chargées allégées
         const lines = new THREE.LineSegments(geometry, material);
         lines.raycast = () => {};                               // le clic vise la pièce, pas ses traits
         mesh.add((mesh.userData.edges = lines));
@@ -466,6 +593,8 @@
       const only = selected && model.parts[selected] ? selected : null;
       for (const [id, g] of Object.entries(model.parts)) {
         g.visible = !only || id === only;
+        g.userData.screen?.(only === id);                            // vidéo du watercooling
+        if (id === "fans") g.children[0].children.forEach((c, i) => (c.visible = only !== "fans" || i === 1));   // seuls : un ventilateur suffit, vu de face
         g.traverse((o) => {
           if (!o.material || o.isLine || Array.isArray(o.material)) return;
           if (!o.userData.own) {
@@ -481,10 +610,11 @@
           if (lined) outline(o, !see ? edgeSolid : id === "case" ? edgeCase : edgeIn);
           if (o.userData.edges) o.userData.edges.visible = lined;
           if (see) return;
-          const faded = xray && id === "case";
+          const faded = xray && id === "case" && selected !== "case";   // boîtier choisi : en plein
           mm.transparent = faded || b.t;
           mm.opacity = faded ? Math.min(b.o, 0.12) : b.o;
           mm.depthWrite = faded ? false : b.w;
+          if (id === "case" && selected === "case" && b.o > 0.1) { mm.transparent = false; mm.opacity = 1; mm.depthWrite = true; }   // vitre exceptée
           mm.needsUpdate = true;
         });
       }
@@ -535,7 +665,7 @@
       }
       model = next;
       rgb = loadRGB(pc);
-      focused = null; saved = null; place(); controls.minDistance = 20;
+      focused = null; saved = null; if (savedPan) { pan.x = savedPan.x; pan.y = savedPan.y; savedPan = null; } place(); controls.minDistance = 20;
       renderer.toneMappingExposure = next.lights ? 0.75 : 1;
       scene.add(model.root);
       highlight();
@@ -631,6 +761,11 @@
     };
     toggle("#ambiance", (v) => (ambiance = v));
     toggle("#xray", (v) => { xray = v; highlight(); });
+    $("#fold").onclick = () => {
+      const closed = $("#fold").parentElement.classList.toggle("closed");
+      $("#fold").setAttribute("aria-expanded", !closed);
+      $("#fold").setAttribute("aria-label", closed ? "Ouvrir les réglages" : "Fermer les réglages");
+    };
     $("#explode").oninput = (e) => (explode = e.target.value / 100);
     $("#reset").onclick = () => { select(null); tween = null; home(); explode = 0; $("#explode").value = 0; };
 

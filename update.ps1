@@ -102,6 +102,26 @@ try {
   }
 } catch { Log "offres : echec : $($_.Exception.Message)" }
 
+# Scores medians 3DMark Steel Nomad publies par UL -> data\bench.js (page mise a jour chaque jour : relue une fois par jour)
+try {
+  $benchFile = Join-Path $PSScriptRoot 'data\bench.js'
+  if (-not (Test-Path $benchFile) -or [IO.File]::ReadAllText($benchFile) -notmatch (Get-Date -Format 'yyyy-MM-dd')) {   # une fois par jour
+    $wc = New-Object Net.WebClient
+    $wc.Encoding = [Text.Encoding]::UTF8
+    $wc.Headers['User-Agent'] = 'SetupPriceTracker/1.0'
+    $html = $wc.DownloadString('https://benchmarks.ul.com/compare/best-gpus')
+    $gpu = [ordered]@{}
+    foreach ($name in 'RTX 5080', 'RTX 5090') {
+      if ($html -match "review'>NVIDIA GeForce $name</a>[\s\S]*?class='bar-score'>\s*(\d+)") { $gpu[$name] = [int]$Matches[1] }
+    }
+    if ($gpu.Count -eq 2) {
+      $out = [pscustomobject]@{ d = (Get-Date -Format 'yyyy-MM-dd'); gpu = $gpu }
+      [IO.File]::WriteAllText($benchFile, "window.BENCH = " + ($out | ConvertTo-Json) + ";`n", (New-Object Text.UTF8Encoding($false)))
+      Log 'scores 3DMark ok'
+    } else { Log 'scores 3DMark introuvables' }
+  }
+} catch { Log "scores 3DMark : $($_.Exception.Message)" }
+
 try {
   $raw = [IO.File]::ReadAllText($file)
   $data = $raw.Substring($raw.IndexOf('{')).TrimEnd().TrimEnd(';') | ConvertFrom-Json

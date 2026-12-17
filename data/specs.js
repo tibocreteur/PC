@@ -3,6 +3,7 @@ window.PCS = {
   new: {
     name: "PC (02)", label: "ACTUEL", build: "https://www.buildcores.com/builds/31am-SsD4?share=true", tag: "AM5 · ZEN 5 · RTX 50",
     source: "Facture Grosbill du 16/07/2025", bought: "en juillet 2025",
+    score: { value: 25062, label: "3DMark Time Spy", date: "24/08/2025", nomad: 8670, gpu: "RTX 5080" },   // mesuré sur ce PC (Documents/3DMark)
     parts: [
       { id: "cpu", cat: "Processeur", name: "AMD Ryzen 7 9800X3D", paid: 559, specs: [["Cœurs / threads", "8 / 16 (SMT désactivé sur ta machine : 8 actifs)"], ["Fréquence", "4,7 GHz · boost 5,2 GHz"], ["Cache L3", "96 Mo (3D V-Cache)"], ["Socket", "AM5"], ["TDP", "120 W"]] },
       { id: "gpu", cat: "Carte graphique", name: "MSI GeForce RTX 5080 SUPRIM", paid: 1599.9, specs: [["VRAM", "16 Go GDDR7"], ["Bus mémoire", "256 bits"], ["Cœurs CUDA", "10 752"], ["Puissance max", "360 W"], ["Architecture", "Blackwell"]] },

@@ -15,8 +15,11 @@
   <a class="logo" href="#"><i></i>Setup</a>
   <nav><a href="#bilan">Bilan</a><a href="#fiche">Fiche</a><a href="#cote">Cote</a><a href="#versus">Versus</a></nav>
   <div class="switch" id="switch">
-    <button data-pc="old">Ancien PC</button>
-    <button data-pc="new" class="on">PC actuel</button>
+    <button id="mine" aria-expanded="false" aria-controls="pcs">Mes PC<b>Givre</b></button>
+    <div id="pcs" hidden>
+      <button data-pc="new" class="on"><b>Givre</b><span>PC actuel, RTX 5080</span></button>
+      <button data-pc="old"><b>Braise</b><span>Ancien PC, RTX 3080</span></button>
+    </div>
   </div>
 </header>
 
@@ -47,7 +50,7 @@
       <input type="range" id="rgbpower" min="0" max="200">
       <div class="row"><button id="rgbsave" class="on">Enregistrer</button><button id="rgbreset">Par défaut</button></div>
     </div>
-    <div class="hud tools">
+    <div class="hud tools closed">
       <label>Éclaté <input type="range" id="explode" min="0" max="100" value="0"></label>
       <button id="ambiance" class="on">Lumière</button>
       <button id="rgbopen">Couleur</button>
@@ -59,6 +62,7 @@
         <button id="fans" class="on">Ventilos qui tournent</button>
         <button id="xray" class="on">Rayons X</button>
       </span>
+      <button id="fold" aria-expanded="false" aria-label="Ouvrir les réglages"></button>
     </div>
     <div class="hint">Clique sur une pièce pour voir ses prix · Glisse pour tourner</div>
   </section>
@@ -92,6 +96,7 @@
 <script src="data/specs.js"></script>
 <script src="data/prices.js"></script>
 <script src="data/offers.js"></script>
+<script src="data/bench.js"></script>
 <script src="js/models.js"></script>
 <script src="js/pcmodels.js"></script>
 <script src="js/import3d.js"></script>

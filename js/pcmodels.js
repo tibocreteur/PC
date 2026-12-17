@@ -47,6 +47,75 @@ window.PC3D = (() => {
     return [name, scene];
   }
 
+  // Vidéo de l'écran du watercooling (models/screen.js, en data: pour marcher aussi en file://), chargée une fois
+  let video = null;
+  function screenVideo(THREE) {
+    return (video ??= new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = "models/screen.js";
+      s.onload = () => {
+        const player = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, src: window.SCREEN_VIDEO });
+        delete window.SCREEN_VIDEO;
+        const tex = new THREE.VideoTexture(player);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData.keep = true;
+        player.addEventListener("loadedmetadata", () => {
+          tex.dispose();                                   // nouvelle taille : texture recréée
+          const r = player.videoWidth / player.videoHeight; // recadrée au carré, sans déformer
+          tex.repeat.set(Math.min(1, 1 / r), Math.min(1, r));
+          tex.offset.set((1 - tex.repeat.x) / 2, (1 - tex.repeat.y) / 2);
+        });
+        ok({ player, tex });
+      };
+      s.onerror = () => { video = null; ko(new Error("Fichier manquant : models/screen.js")); };
+      document.head.appendChild(s);
+    }));
+  }
+
+  // Étiquette des SSD M.2, dessinée ici (modèle et capacité de chacun)
+  function ssdLabel(THREE, model, size) {
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 282;
+    const x = c.getContext("2d"), fill = (color, ...r) => { x.fillStyle = color; x.fillRect(...r); };
+    fill("#0d1512", 0, 0, 1024, 282);                                        // circuit imprimé
+    for (let i = 0; i < 22; i++) if (i !== 5) fill("#d6ab52", 0, 16 + i * 11.4, 46, 7);   // contacts dorés, avec l'encoche
+    x.strokeStyle = "#d6ab52"; x.lineWidth = 9;
+    x.beginPath(); x.arc(1024, 141, 30, 0, Math.PI * 2); x.stroke();         // encoche de la vis
+    fill("#17181b", 78, 14, 896, 254);                                       // étiquette
+    x.fillStyle = "#fff"; x.textBaseline = "alphabetic";
+    x.font = "700 58px Arial, sans-serif"; x.fillText("SAMSUNG", 112, 82);
+    x.font = "400 76px Arial, sans-serif"; x.fillText(model, 112, 176);
+    x.font = "400 34px Arial, sans-serif"; x.fillStyle = "#b9bdc4"; x.fillText("NVMe M.2 SSD", 112, 236);
+    x.textAlign = "right"; x.fillStyle = "#fff"; x.font = "700 92px Arial, sans-serif"; x.fillText(size, 938, 112);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.keep = true;
+    return t;
+  }
+  // Photo du SSD (models/ssd.js, en data: comme la vidéo) ; sans elle, l'étiquette dessinée
+  let photo = null;
+  const ssdPhoto = (THREE) => (photo ??= new Promise((ok) => {
+    const s = document.createElement("script");
+    s.src = "models/ssd.js";
+    s.onload = () => new THREE.TextureLoader().load(window.SSD_PHOTO, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.keep = true; ok(t);
+    }, undefined, () => ok(null));
+    s.onerror = () => ok(null);
+    document.head.appendChild(s);
+  }));
+  // Carte M.2 : une plaque fine découpée au contour de la vraie (encoche de la vis, détrompeur), la photo dessus
+  function labelSSD(THREE, stick, map) {
+    const W = 0.08, H = 0.022, T = 0.0009;
+    const outline = window.SSD_OUTLINE ?? [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+    const shape = new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u * W, v * H)));
+    stick.geometry.dispose();
+    stick.geometry = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }).translate(0, 0, -T / 2).rotateY(-Math.PI / 2);
+    const face = new THREE.ShapeGeometry(shape), p = face.attributes.position, uv = face.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
+    const label = new THREE.Mesh(face, new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+    label.position.x = -T / 2 - 0.00003;
+    label.rotation.y = -Math.PI / 2;
+    stick.add(label);
+  }
+
   // La texture du processeur dit « 7800X3D » : on recouvre la ligne avec le métal voisin et on réécrit 9800X3D
   const relabelled = new Map();
   function relabelCPU(THREE, renderer, map) {
@@ -313,7 +382,7 @@ window.PC3D = (() => {
       put(front, "old/case-fan", [-0.0333, 0.124, -0.2253]);
 
       // SSD, disque dur et alimentation : volumes simples
-      box(part("ssd", [-10, -4, 14]), [0.004, 0.022, 0.08], at(-0.0, -0.004, -0.02), mat(0x1c1d21, 0.5, 0.4));
+      labelSSD(THREE, box(part("ssd", [-10, -4, 14]), [0.004, 0.022, 0.08], at(-0.0, -0.004, -0.02), mat(0x1c1d21, 0.5, 0.4)), ssdLabel(THREE, "980", "1 TB"));
       box(part("hdd", [-14, -8, 10]), [0.1, 0.026, 0.147], [0, -0.19, 0.09], mat(0x2a2c31, 0.8, 0.4));
       box(part("psu", [0, 0, -18]), [0.15, 0.086, 0.16], [0.001, -0.1701, -0.145], mat(0x141416, 0.75, 0.45));
 
@@ -367,6 +436,21 @@ window.PC3D = (() => {
     cs.traverse((o) => { if (o.material?.name === "Material.001") white = o.material; });
     white ??= mat(0xffffff, 0, 0.57);
     block.traverse((o) => { if (o.isMesh) o.material = white; });        // bloc et contour de la face avant
+    // écran : allumé seulement quand le watercooling est affiché seul
+    const lcd = await screenVideo(THREE).catch(() => null);
+    if (lcd) {
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.0604, 0.0604), new THREE.MeshBasicMaterial({ map: lcd.tex, toneMapped: false }));
+      screen.position.set(BLOCK[0] - 0.0312, BLOCK[1], BLOCK[2]);
+      screen.rotation.y = -HALF;
+      screen.visible = false;
+      co.add(screen);
+      parts.cooler.userData.screen = (on) => {
+        screen.visible = on;
+        if (on) lcd.player.play().catch(() => addEventListener("pointerdown", () => lcd.player.play(), { once: true }));
+        else lcd.player.pause();
+      };
+    }
+
     const RAD = [-0.0468, 0.217, -0.0037];
     const rad = put(co, "cooler-radiator", RAD);
     // long côté vers l'avant (+Z), face des ventilateurs vers le bas
@@ -392,8 +476,9 @@ window.PC3D = (() => {
 
     // Pas de modèle pour les SSD et l'alimentation : volumes simples
     const ssd = (id, ex, y) => box(part(id, ex), [0.004, 0.022, 0.08], [MB[0] - 0.026, MB[1] + y, MB[2] - 0.02], mat(0x1c1d21, 0.5, 0.4));
-    ssd("ssd", [-10, -4, 14], -0.004);
-    ssd("ssd2", [-12, -10, 12], -0.075);
+    const stick = await ssdPhoto(THREE);
+    labelSSD(THREE, ssd("ssd", [-10, -4, 14], -0.004), stick ?? ssdLabel(THREE, "990 EVO Plus", "2 TB"));
+    labelSSD(THREE, ssd("ssd2", [-12, -10, 12], -0.075), stick ?? ssdLabel(THREE, "990 EVO", "1 TB"));
     box(part("psu", [0, 0, -18]), [0.086, 0.15, 0.16], [0.0907, -0.0749, -0.126], mat(0x141416, 0.75, 0.45));
 
     // lumière du RGB dans le boîtier : [x, y, z, puissance] en cm, repère de la vue
