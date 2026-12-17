@@ -1,5 +1,5 @@
 window.PRICES = {
-    "updated":  "2026-12-17T14:17:14",
+    "updated":  "2026-12-17T19:31:49",
     "items":  {
                   "new.cpu":  {
                                   "history":  [
@@ -129,6 +129,12 @@ window.PRICES = {
                                                   {
                                                       "d":  "2026-12-17",
                                                       "n":  300,
+                                                      "o":  250,
+                                                      "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-17",
+                                                      "n":  392,
                                                       "o":  250,
                                                       "k":  "categorie"
                                                   }
