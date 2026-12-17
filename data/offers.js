@@ -1,20 +1,20 @@
 window.OFFERS = {
-    "updated":  "2026-12-17T06:59:47",
+    "updated":  "2026-12-17T14:16:53",
     "items":  {
                   "new.cpu":  {
                                   "title":  "AMD Ryzen 7 9800X3D 4.7GHz Socket AM5 Boîte",
                                   "url":  "https://ledenicheur.fr/product.php?p=13951156",
-                                  "d":  "2026-12-17T06:59:34",
+                                  "d":  "2026-12-17T14:16:40",
                                   "offers":  [
-                                                 {
-                                                     "shop":  "AliExpress",
-                                                     "price":  372.05,
-                                                     "url":  "https://ledenicheur.fr/go-to-shop/42074/offer/12000055959860344?client_id=1551"
-                                                 },
                                                  {
                                                      "shop":  "Amazon.fr",
                                                      "price":  375.9,
                                                      "url":  "https://ledenicheur.fr/go-to-shop/18708/offer/B0DKFMSMYK?client_id=1551"
+                                                 },
+                                                 {
+                                                     "shop":  "AliExpress",
+                                                     "price":  389.23,
+                                                     "url":  "https://ledenicheur.fr/go-to-shop/42074/offer/12000055959860344?client_id=1551"
                                                  },
                                                  {
                                                      "shop":  "Cdiscount Marketplace",
@@ -41,7 +41,7 @@ window.OFFERS = {
                   "new.gpu":  {
                                   "title":  "MSI GeForce RTX 5080 SUPRIM SOC 16 Go",
                                   "url":  "https://ledenicheur.fr/product.php?p=14365140",
-                                  "d":  "2026-12-17T06:59:36",
+                                  "d":  "2026-12-17T14:16:41",
                                   "offers":  [
 
                                              ]
@@ -49,17 +49,12 @@ window.OFFERS = {
                   "new.mobo":  {
                                    "title":  "MSI MPG B850 Edge Ti WIFI",
                                    "url":  "https://ledenicheur.fr/product.php?p=14363530",
-                                   "d":  "2026-12-17T06:59:37",
+                                   "d":  "2026-12-17T14:16:43",
                                    "offers":  [
                                                   {
                                                       "shop":  "Kaufland Marketplace",
-                                                      "price":  257.82,
+                                                      "price":  257.84,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/42189/offer/522860780?client_id=1551"
-                                                  },
-                                                  {
-                                                      "shop":  "Rue du Commerce Marketplace",
-                                                      "price":  259.26,
-                                                      "url":  "https://ledenicheur.fr/go-to-shop/36533/offer/AR202412100060?client_id=1551"
                                                   },
                                                   {
                                                       "shop":  "Amazon.fr Marketplace",
@@ -68,13 +63,18 @@ window.OFFERS = {
                                                   },
                                                   {
                                                       "shop":  "Amazon.fr",
-                                                      "price":  261.6,
+                                                      "price":  261.62,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/18708/offer/B0DMT4R9B1?client_id=1551"
                                                   },
                                                   {
-                                                      "shop":  "1FODISCOUNT",
-                                                      "price":  265.11,
-                                                      "url":  "https://ledenicheur.fr/go-to-shop/24810/offer/ADS230146?client_id=1551"
+                                                      "shop":  "Fnac Marketplace",
+                                                      "price":  266.07,
+                                                      "url":  "https://ledenicheur.fr/go-to-shop/28695/offer/1-21874726?client_id=1551"
+                                                  },
+                                                  {
+                                                      "shop":  "Rue du Commerce Marketplace",
+                                                      "price":  267.52,
+                                                      "url":  "https://ledenicheur.fr/go-to-shop/36533/offer/AR202412100060?client_id=1551"
                                                   },
                                                   {
                                                       "shop":  "Cdiscount Marketplace",
@@ -82,16 +82,16 @@ window.OFFERS = {
                                                       "url":  "https://ledenicheur.fr/go-to-shop/36493/offer/AAAQK46047-4307632653?client_id=1551"
                                                   },
                                                   {
-                                                      "shop":  "Fnac Marketplace",
-                                                      "price":  274.55,
-                                                      "url":  "https://ledenicheur.fr/go-to-shop/28695/offer/1-21874726?client_id=1551"
+                                                      "shop":  "1FODISCOUNT",
+                                                      "price":  272.9,
+                                                      "url":  "https://ledenicheur.fr/go-to-shop/24810/offer/ADS230146?client_id=1551"
                                                   }
                                               ]
                                },
                   "new.ram":  {
                                   "title":  "G.Skill Flare X5 DDR5 6000MHz 2x32GB (F5-6000J3040G32GX2-FX5)",
                                   "url":  "https://ledenicheur.fr/product.php?p=12917181",
-                                  "d":  "2026-12-17T06:59:39",
+                                  "d":  "2026-12-17T14:16:45",
                                   "offers":  [
                                                  {
                                                      "shop":  "Amazon.fr",
@@ -123,7 +123,7 @@ window.OFFERS = {
                   "new.cooler":  {
                                      "title":  "Lian Li HydroShift LCD 360",
                                      "url":  "https://ledenicheur.fr/product.php?p=14431918",
-                                     "d":  "2026-12-17T06:59:40",
+                                     "d":  "2026-12-17T14:16:46",
                                      "offers":  [
 
                                                 ]
@@ -131,8 +131,13 @@ window.OFFERS = {
                   "new.ssd":  {
                                   "title":  "Samsung 990 EVO Plus 2 To",
                                   "url":  "https://ledenicheur.fr/product.php?p=13885347",
-                                  "d":  "2026-12-17T06:59:41",
+                                  "d":  "2026-12-17T14:16:47",
                                   "offers":  [
+                                                 {
+                                                     "shop":  "Amazon.fr",
+                                                     "price":  300,
+                                                     "url":  "https://ledenicheur.fr/go-to-shop/18708/offer/B0DGHB9V34?client_id=1551"
+                                                 },
                                                  {
                                                      "shop":  "Rue du Commerce Marketplace",
                                                      "price":  396.45,
@@ -144,6 +149,11 @@ window.OFFERS = {
                                                      "url":  "https://ledenicheur.fr/go-to-shop/25076/offer/361422?client_id=1551"
                                                  },
                                                  {
+                                                     "shop":  "Fnac Marketplace",
+                                                     "price":  404.99,
+                                                     "url":  "https://ledenicheur.fr/go-to-shop/28695/offer/1-20913437?client_id=1551"
+                                                 },
+                                                 {
                                                      "shop":  "Darty Marketplace",
                                                      "price":  404.99,
                                                      "url":  "https://ledenicheur.fr/go-to-shop/34815/offer/7878869?client_id=1551"
@@ -152,23 +162,13 @@ window.OFFERS = {
                                                      "shop":  "Cdiscount Marketplace",
                                                      "price":  405,
                                                      "url":  "https://ledenicheur.fr/go-to-shop/36493/offer/SAM8806095575650-4389317685?client_id=1551"
-                                                 },
-                                                 {
-                                                     "shop":  "Fnac Marketplace",
-                                                     "price":  406.69,
-                                                     "url":  "https://ledenicheur.fr/go-to-shop/28695/offer/1-20913437?client_id=1551"
-                                                 },
-                                                 {
-                                                     "shop":  "Kaufland Marketplace",
-                                                     "price":  411.68,
-                                                     "url":  "https://ledenicheur.fr/go-to-shop/42189/offer/512432447?client_id=1551"
                                                  }
                                              ]
                               },
                   "new.ssd2":  {
                                    "title":  "Samsung 990 EVO SSD PCIe 5.0 M.2 2280 1 To",
                                    "url":  "https://ledenicheur.fr/product.php?p=13149533",
-                                   "d":  "2026-12-17T06:59:43",
+                                   "d":  "2026-12-17T14:16:49",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -179,11 +179,6 @@ window.OFFERS = {
                                                       "shop":  "Amazon.fr Marketplace",
                                                       "price":  230,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/26551/offer/B0CP43PS7B?client_id=1551"
-                                                  },
-                                                  {
-                                                      "shop":  "Rue du Commerce Marketplace",
-                                                      "price":  302,
-                                                      "url":  "https://ledenicheur.fr/go-to-shop/36533/offer/AR202312040053?client_id=1551"
                                                   },
                                                   {
                                                       "shop":  "Kaufland Marketplace",
@@ -200,7 +195,7 @@ window.OFFERS = {
                   "new.fans":  {
                                    "title":  "Be Quiet! Light Wings LX Reverse PWM 120mm 1-pack",
                                    "url":  "https://ledenicheur.fr/product.php?p=14642102",
-                                   "d":  "2026-12-17T06:59:44",
+                                   "d":  "2026-12-17T14:16:50",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -232,7 +227,7 @@ window.OFFERS = {
                   "new.case":  {
                                    "title":  "Asus TUF Gaming GT502 Plus",
                                    "url":  "https://ledenicheur.fr/product.php?p=14127383",
-                                   "d":  "2026-12-17T06:59:45",
+                                   "d":  "2026-12-17T14:16:51",
                                    "offers":  [
                                                   {
                                                       "shop":  "Amazon.fr",
@@ -269,26 +264,21 @@ window.OFFERS = {
                   "old.case":  {
                                    "title":  "MSI MAG Vampiric 300R",
                                    "url":  "https://ledenicheur.fr/product.php?p=5918414",
-                                   "d":  "2026-12-17T06:59:47",
+                                   "d":  "2026-12-17T14:16:53",
                                    "offers":  [
                                                   {
-                                                      "shop":  "Amazon.fr Marketplace",
-                                                      "price":  163.94,
-                                                      "url":  "https://ledenicheur.fr/go-to-shop/26551/offer/B0979Z327D?client_id=1551"
-                                                  },
-                                                  {
                                                       "shop":  "Kaufland Marketplace",
-                                                      "price":  167.99,
+                                                      "price":  167.92,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/42189/offer/415679996?client_id=1551"
                                                   },
                                                   {
                                                       "shop":  "Fnac Marketplace",
-                                                      "price":  198.07,
+                                                      "price":  197.61,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/28695/offer/3-46881013?client_id=1551"
                                                   },
                                                   {
                                                       "shop":  "Pixmania",
-                                                      "price":  222.99,
+                                                      "price":  208.61,
                                                       "url":  "https://ledenicheur.fr/go-to-shop/30138/offer/172062?client_id=1551"
                                                   }
                                               ]
