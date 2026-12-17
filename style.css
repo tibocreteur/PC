@@ -72,7 +72,7 @@ nav a:focus-visible,.switch button:focus-visible{outline:2px solid #5eff88;outli
 .list .score .more{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .list .score span{font:400 12px/1.4 var(--sans);color:#93b5a6}
 .list .score+.total{margin-top:0}
-.list .score em{display:flex;flex-direction:column;gap:4px;padding-left:10px;border-left:1px solid #5eff883d;font-style:normal}
+.list .score em{display:flex;flex-direction:column;gap:4px;font-style:normal}
 .list .score em i{font:400 26px/1 var(--num);color:#5eff88}
 .list .score em.low i{color:var(--alert)}
 .list .sum{font-size:14px;margin:10px 0 2px;letter-spacing:-.01em}
@@ -206,7 +206,9 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .list[data-grid] .total,.list[data-grid] .sum,.list[data-grid] .gap{position:absolute;margin:0;padding:0}
   .list[data-grid] .score{position:absolute;left:var(--sx);top:var(--sy);margin:0;font-size:var(--s);line-height:1;white-space:nowrap}
   .list[data-grid] .score b{font-size:1em}
-  .list[data-grid] .score .more{position:absolute;left:calc(-1 * var(--sx));top:var(--more);width:353px;height:var(--cell,88px);flex-wrap:nowrap}
+  /* un bloc par case : ce sont les lignes de la grille qui les séparent, rien ne les traverse */
+  .list[data-grid] .score .more{position:absolute;left:calc(-1 * var(--sx));top:var(--more);height:var(--cell,88px);display:grid;grid-template-columns:repeat(3,var(--cell,88px));align-items:center;gap:0}
+  .list[data-grid] .score .more>*{box-sizing:border-box;min-width:0;padding:0 0 0 9px}
   .list[data-grid][data-tight] .score .more{display:none}
   .list[data-grid] .score span{font-size:11px}
   .list[data-grid] .score em i{font-size:22px}
@@ -262,7 +264,7 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .list .total{font-size:min(17vw,96px);padding-top:6px}
   .list .score{flex-direction:column;align-items:flex-start;gap:6px}
   .list .score .more{gap:6px 12px}.list .score .more>span{flex-basis:100%}
-  .list .score em{padding-left:8px}.list .score span{font-size:11px}.list .gap{margin-bottom:8px}
+  .list .score span{font-size:11px}.list .gap{margin-bottom:8px}
   .list .rows{flex-direction:row;overflow-x:auto;scrollbar-width:none}.list .cols{display:none}
   .list .rows button{display:flex;gap:10px}.list .rows button b{margin-left:4px}
   .list .rows button{border-bottom:0;border-right:1px solid var(--line)}

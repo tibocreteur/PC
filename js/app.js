@@ -97,15 +97,15 @@
     const gpu = window.BENCH?.gpu, avg = gpu?.[score.gpu], top = gpu?.["RTX 5090"];
     if (!avg || !top) return "";
     const gap = Math.round((score.nomad / avg - 1) * 100), day = window.BENCH.d.split("-").reverse().join("/");
-    return `<em class="${gap < -5 ? "low" : ""}" title="Ton Steel Nomad : ${score.nomad.toLocaleString("fr-FR")}. Médiane UL relevée le ${day} : ${avg.toLocaleString("fr-FR")}"><i>${gap > 0 ? "+" : ""}${gap} %</i><span>Steel Nomad, face à la<br>${score.gpu} moyenne</span></em>`
-      + `<em title="Médiane UL relevée le ${day}"><i>${Math.round((score.nomad / top) * 100)} %</i><span>Steel Nomad, sur une<br>RTX 5090, la plus puissante</span></em>`;
+    return `<em class="${gap < -5 ? "low" : ""}" title="Ton Steel Nomad : ${score.nomad.toLocaleString("fr-FR")}. Médiane UL relevée le ${day} : ${avg.toLocaleString("fr-FR")}"><i>${gap > 0 ? "+" : ""}${gap} %</i><span>vs ${score.gpu.replace("RTX ", "")} moy.<br>Steel Nomad</span></em>`
+      + `<em title="Ton score face à une RTX 5090, la carte la plus puissante. Médiane UL relevée le ${day}"><i>${Math.round((score.nomad / top) * 100)} %</i><span>d'une 5090<br>Steel Nomad</span></em>`;
   }
 
   function renderList(data, t) {
     const rows = data.parts.map((p) => ({ p, l: last(pc + "." + p.id) })).sort((a, b) => (b.l?.occ ?? -1) - (a.l?.occ ?? -1));
     const sum = t.paid ? `à la revente. Payé ${eur(t.paid)} ${data.bought}` : `à la revente, ${eur(t.neuf)} neuf`;
     const gap = t.bought ? `<p class="gap">${trend(t.gap)} par rapport à l'achat, sur les pièces cotées</p>` : "";
-    const score = data.score ? `<p class="score"><b>${data.score.value.toLocaleString("fr-FR")}</b><span class="more"><span>${data.score.label}<br>le ${data.score.date}</span>${compare(data.score)}</span></p>` : "";
+    const score = data.score ? `<p class="score"><b>${data.score.value.toLocaleString("fr-FR")}</b><span class="more"><span>${data.score.label.replace("3DMark ", "")}<br>${data.score.date}</span>${compare(data.score)}</span></p>` : "";
     $("#list").innerHTML = score + `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
       `<div class="rows"><div class="cols"><span>Pièce</span><span>Revente</span><span>Depuis l'achat</span></div>` + rows.map(({ p, l }) =>
         `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
