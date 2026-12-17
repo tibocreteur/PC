@@ -284,7 +284,7 @@
     }
     // grand écran : la liste des prix se cale sur les lignes de la grille
     const snap = (first, min) => first % cell + Math.ceil((min - first % cell) / cell) * cell;
-    const wide = !NARROW.matches, gx = snap(x0, 20) + cell, gy = snap(y0, 110);   // colonne de gauche : une case après le bord
+    const wide = !NARROW.matches, gx = snap(x0, 20) + (w < 1500 ? 0 : cell), gy = snap(y0, 110);   // colonne de gauche : une case après le bord, collée au bord sur tablette
     $("#list").style.left = wide ? gx + "px" : "";
     $("#list").style.top = wide ? gy + "px" : "";
     const head = $("#source").parentElement;
