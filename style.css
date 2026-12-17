@@ -69,9 +69,10 @@ nav a:focus-visible,.switch button:focus-visible{outline:2px solid #5eff88;outli
 .list .total{margin-top:auto;padding-top:20px;font:400 min(11vw,16vh)/1 var(--num);color:var(--head);white-space:nowrap;pointer-events:none}
 .list .score{display:flex;align-items:center;gap:12px;margin-top:auto;pointer-events:none;color:var(--fg)}
 .list .score b{font:400 34px/1 var(--num)}
+.list .score .more{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .list .score span{font:400 12px/1.4 var(--sans);color:#93b5a6}
 .list .score+.total{margin-top:0}
-.list .score em{display:flex;flex-direction:column;gap:4px;padding:6px 10px 6px 12px;background:#061217e6;border-left:1px solid #5eff883d;font-style:normal}
+.list .score em{display:flex;flex-direction:column;gap:4px;padding-left:10px;border-left:1px solid #5eff883d;font-style:normal}
 .list .score em i{font:400 26px/1 var(--num);color:#5eff88}
 .list .score em.low i{color:var(--alert)}
 .list .sum{font-size:14px;margin:10px 0 2px;letter-spacing:-.01em}
@@ -197,7 +198,7 @@ td .links{flex-wrap:nowrap}
 footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(--mut);background:var(--deep);text-transform:uppercase}
 
 /* grand écran : la liste est posée dans les cases du fond (colonnes = 2 + 1 + 1 cases de 88 px, 2 lignes par case) */
-@media(min-width:861px){
+@media(min-width:861px) and (orientation:landscape),(min-width:1101px){
   .list{width:353px}
   .list .rows{background:none;border-radius:0;border-top:1px solid #5eff883d}
   .list .cols,.list .rows button{grid-template-columns:176px 88px 88px;gap:0;height:var(--row,44px);padding:0;border-bottom:1px solid #5eff883d}
@@ -205,7 +206,10 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .list[data-grid] .total,.list[data-grid] .sum,.list[data-grid] .gap{position:absolute;margin:0;padding:0}
   .list[data-grid] .score{position:absolute;left:var(--sx);top:var(--sy);margin:0;font-size:var(--s);line-height:1;white-space:nowrap}
   .list[data-grid] .score b{font-size:1em}
-  .list[data-grid] .score span{font-size:13px}
+  .list[data-grid] .score .more{position:absolute;left:calc(-1 * var(--sx));top:var(--more);width:353px;height:var(--cell,88px);flex-wrap:nowrap}
+  .list[data-grid][data-tight] .score .more{display:none}
+  .list[data-grid] .score span{font-size:11px}
+  .list[data-grid] .score em i{font-size:22px}
   .list[data-grid] .total{left:var(--x);top:var(--y);font-size:var(--size);line-height:1}
   .list[data-grid] .sum{left:10px;top:calc(var(--under) + 10px);white-space:nowrap}
   .list[data-grid] .gap{left:10px;top:calc(var(--under) + 32px);white-space:nowrap}
@@ -215,7 +219,7 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .list .rows button.on{background:var(--mint)}
 }
 /* grand écran : la fiche, posée sur 4 cases du fond, reprend les blocs de la section Bilan (vert plein, tuiles, gros chiffres pixel) */
-@media(min-width:861px){
+@media(min-width:861px) and (orientation:landscape),(min-width:1101px){
   .rcol{width:353px;justify-content:flex-start}
   .rgb{border-radius:0}
   .panel{--fg:#e8fff1;--head:#5eff88;--mut:#8fb3a2;--line:#1d3b39;--soft:#17353a;--up:#5eff88;--down:#ff5d68;--red:#5eff88;background:#061217;border-radius:0;padding:0 0 4px}
@@ -250,12 +254,15 @@ footer{padding:40px 24px;text-align:center;font:400 11px var(--mono);color:var(-
   .panel details .links{padding:0 24px 14px}
 }
 @media(max-width:1200px){.tools label{padding:0 8px;font-size:0}.tools input[type=range]{width:80px}}
-@media(max-width:860px){
+@media(max-width:860px),(max-width:1100px) and (orientation:portrait){
   header{top:8px}header>*+*{border-left:0}.logo,nav{display:none}
   .tl{top:64px;left:16px}.tl #source{display:none}
-  #view{inset:100px 0 230px}#tags{display:none}
+  #view{inset:100px 0 390px}#tags{display:none}   /* le PC au-dessus de la liste, du score et du prix */
   .list{top:auto;bottom:80px;left:0;width:100%;padding:0 12px}
-  .list .total{font-size:17vw;padding-top:6px}.list .gap{margin-bottom:8px}
+  .list .total{font-size:min(17vw,96px);padding-top:6px}
+  .list .score{flex-direction:column;align-items:flex-start;gap:6px}
+  .list .score .more{gap:6px 12px}.list .score .more>span{flex-basis:100%}
+  .list .score em{padding-left:8px}.list .score span{font-size:11px}.list .gap{margin-bottom:8px}
   .list .rows{flex-direction:row;overflow-x:auto;scrollbar-width:none}.list .cols{display:none}
   .list .rows button{display:flex;gap:10px}.list .rows button b{margin-left:4px}
   .list .rows button{border-bottom:0;border-right:1px solid var(--line)}

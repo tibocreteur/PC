@@ -1,5 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
+  // Mise en page étroite : téléphone, ou tablette tenue debout (même règle que dans style.css)
+  const NARROW = matchMedia("(max-width:860px), (max-width:1100px) and (orientation:portrait)");
   const eur = (n) => n == null ? "—" : Math.round(n).toLocaleString("fr-FR") + " €";
   let pc = "new", selected = null;
   const KIND = { modele: "annonces du modèle", categorie: "moyenne de catégorie", releve: "relevé web", estimation: "estimation" };
@@ -103,7 +105,7 @@
     const rows = data.parts.map((p) => ({ p, l: last(pc + "." + p.id) })).sort((a, b) => (b.l?.occ ?? -1) - (a.l?.occ ?? -1));
     const sum = t.paid ? `à la revente. Payé ${eur(t.paid)} ${data.bought}` : `à la revente, ${eur(t.neuf)} neuf`;
     const gap = t.bought ? `<p class="gap">${trend(t.gap)} par rapport à l'achat, sur les pièces cotées</p>` : "";
-    const score = data.score ? `<p class="score"><b>${data.score.value.toLocaleString("fr-FR")}</b><span>${data.score.label}<br>le ${data.score.date}</span>${compare(data.score)}</p>` : "";
+    const score = data.score ? `<p class="score"><b>${data.score.value.toLocaleString("fr-FR")}</b><span class="more"><span>${data.score.label}<br>le ${data.score.date}</span>${compare(data.score)}</span></p>` : "";
     $("#list").innerHTML = score + `<p class="total">${eur(t.occ)}</p><p class="sum">${sum}</p>${gap}` +
       `<div class="rows"><div class="cols"><span>Pièce</span><span>Revente</span><span>Depuis l'achat</span></div>` + rows.map(({ p, l }) =>
         `<button data-id="${p.id}" class="${p.id === selected ? "on" : ""}" title="${p.name}"><span>${p.cat}</span>` +
@@ -222,7 +224,7 @@
   let lastGrid = null;
   function layoutTotal() {
     const list = $("#list");
-    if (!lastGrid || innerWidth <= 860) return list.removeAttribute("data-grid");
+    if (!lastGrid || NARROW.matches) return list.removeAttribute("data-grid");
     const { cell, y0, w, h } = lastGrid;
     const line = (max) => y0 % cell + Math.floor((max - y0 % cell) / cell) * cell;
     const top = parseFloat(list.style.top) || y0 % cell + Math.ceil((110 - y0 % cell) / cell) * cell;
@@ -248,11 +250,14 @@
     set("--under", base - top);
     if (score) {                                                   // chiffres hauts d'une case exactement
       const s = m.measureText(score.value.toLocaleString("fr-FR"));
-      const fs = (cell * 100) / (s.actualBoundingBoxAscent + s.actualBoundingBoxDescent);
+      const tight = extra === 1, fs = (cell * (tight ? 60 : 100)) / (s.actualBoundingBoxAscent + s.actualBoundingBoxDescent);
       const box = (fs * (1 + (s.fontBoundingBoxAscent - s.fontBoundingBoxDescent) / 100)) / 2;
       set("--s", fs);
-      set("--sy", base - (n + extra - 1) * cell - (s.actualBoundingBoxDescent * fs) / 100 - box - top);
+      set("--sy", base - (n + extra - 1) * cell - (tight ? cell * 0.2 : 0) - (s.actualBoundingBoxDescent * fs) / 100 - box - top);
       set("--sx", (s.actualBoundingBoxLeft * fs) / 100);
+      set("--cell", cell);
+      set("--more", (s.actualBoundingBoxDescent * fs) / 100 + box);   // le détail va dans la case libre, sous les chiffres
+      list.toggleAttribute("data-tight", extra === 1);
     }
     list.setAttribute("data-grid", "");
   }
@@ -279,14 +284,14 @@
     }
     // grand écran : la liste des prix se cale sur les lignes de la grille
     const snap = (first, min) => first % cell + Math.ceil((min - first % cell) / cell) * cell;
-    const wide = innerWidth > 860, gx = snap(x0, 20) + cell, gy = snap(y0, 110);   // colonne de gauche : une case après le bord
+    const wide = !NARROW.matches, gx = snap(x0, 20) + cell, gy = snap(y0, 110);   // colonne de gauche : une case après le bord
     $("#list").style.left = wide ? gx + "px" : "";
     $("#list").style.top = wide ? gy + "px" : "";
     const head = $("#source").parentElement;
     head.style.left = wide ? gx + 10 + "px" : "";
     head.style.top = wide ? gy - 28 + "px" : "";
     const bar = document.querySelector("header");             // la barre : sept cases entières, en haut à droite, au bord de la fiche
-    bar.style.cssText = wide ? `--c:${cell}px;transform:none;top:${gy - cell}px;left:${x0 % cell + Math.floor((w - 20 - x0 % cell) / cell) * cell - 7 * cell}px` : "";
+    bar.style.cssText = wide ? `--c:${cell}px;transform:none;top:${y0 % cell}px;left:${x0 % cell + Math.floor((w - 20 - x0 % cell) / cell) * cell - 7 * cell}px` : "";
     lastGrid = { cell, x0, y0, w, h };
     layoutTotal();
     // la croix remplit une case de la grille, en bas à droite ; la barre ouverte a la même hauteur
@@ -300,7 +305,7 @@
     col.style.top = wide ? gy + "px" : "";
     $("#list").style.bottom = wide ? "" : bottom + cell + 8 + "px";
     document.querySelector(".rcol").style.bottom = wide ? bottom + cell + 8 + "px" : "";
-    if (innerWidth <= 860) for (const [from, to] of [[0, 90], [h, h - 90]]) {   // écran étroit : la grille s'efface au lieu de s'arrêter net
+    if (NARROW.matches) for (const [from, to] of [[0, 90], [h, h - 90]]) {   // écran étroit : la grille s'efface au lieu de s'arrêter net
       const fade = x.createLinearGradient(0, from, 0, to);
       fade.addColorStop(0, "#061217"); fade.addColorStop(1, "rgba(6,18,23,0)");
       x.fillStyle = fade; x.fillRect(0, Math.min(from, to), w, 90);
@@ -349,7 +354,10 @@
     };
     function place() {
       const w = host.clientWidth, h = host.clientHeight;
-      offset = w > 860 ? -Math.round(w * 0.12) : 0;
+      // grand écran et tablette : le PC se centre dans la place laissée par la liste, et rétrécit s'il n'y tient pas
+      const wide = !NARROW.matches, edge = wide ? (parseFloat($("#list").style.left) || 0) + 353 : 0;
+      offset = wide ? -Math.round(Math.max(w * 0.62, (edge + w) / 2) - w / 2) : 0;
+      camera.zoom = wide ? Math.min(1, (w - edge) / (0.85 * h)) : 1;
       shift();
     }
     // Déplacement (clic droit, Maj + glisser, ou deux doigts) : c'est l'image qui glisse, la caméra tourne
@@ -535,13 +543,14 @@
       g.updateMatrixWorld(true);
       const sphere = new THREE.Box3().setFromObject(id === "fans" ? g.children[0].children[1] : g).translate(g.position.clone().negate()).getBoundingSphere(new THREE.Sphere());
       // place libre entre le panneau des prix (à gauche) et la fiche (à droite)
-      const w = host.clientWidth, h = host.clientHeight, wide = w > 860;
+      const w = host.clientWidth, h = host.clientHeight, wide = !NARROW.matches;
       const left = wide ? Math.round(innerWidth * 0.4) : 0, right = wide ? 390 : 0;
       const room = Math.max(200, Math.min(w - left - right, h - 120));
       // diamètre visé à l'écran : grand écran, on profite de tout l'espace entre la liste (465 px) et la fiche
       const size = wide ? Math.max(0.68 * room, 0.8 * Math.min(w - 842, h - 120)) : 0.68 * room;
       const dist = (sphere.radius * h) / (Math.tan((camera.fov * Math.PI) / 360) * size);
       controls.minDistance = 3;
+      camera.zoom = 1;
       offset = wide ? (right - left) / 2 : 0;
       shift();
       fly(new THREE.Vector3(0.3, 0.2, 1).normalize().multiplyScalar(Math.max(8, dist)).add(sphere.center), sphere.center.clone());
