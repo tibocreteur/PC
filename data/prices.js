@@ -1,5 +1,5 @@
 window.PRICES = {
-    "updated":  "2026-12-25T00:31:34",
+    "updated":  "2026-12-25T07:14:02",
     "items":  {
                   "new.cpu":  {
                                   "history":  [
@@ -203,6 +203,12 @@ window.PRICES = {
                                                       "d":  "2026-12-25",
                                                       "n":  2230,
                                                       "o":  1806,
+                                                      "k":  "modele"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-25",
+                                                      "n":  2230,
+                                                      "o":  1802,
                                                       "k":  "modele"
                                                   }
                                               ]
@@ -894,6 +900,12 @@ window.PRICES = {
                                                       "n":  null,
                                                       "o":  152,
                                                       "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-25",
+                                                      "n":  null,
+                                                      "o":  150,
+                                                      "k":  "categorie"
                                                   }
                                               ]
                               },
@@ -1053,6 +1065,12 @@ window.PRICES = {
                                                       "d":  "2026-12-25",
                                                       "n":  130,
                                                       "o":  68,
+                                                      "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-25",
+                                                      "n":  130,
+                                                      "o":  70,
                                                       "k":  "categorie"
                                                   }
                                               ]
