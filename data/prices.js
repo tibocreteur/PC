@@ -1,5 +1,5 @@
 window.PRICES = {
-    "updated":  "2026-12-30T23:58:51",
+    "updated":  "2026-12-31T00:41:13",
     "items":  {
                   "new.cpu":  {
                                   "history":  [
@@ -107,6 +107,12 @@ window.PRICES = {
                                                   },
                                                   {
                                                       "d":  "2026-12-30",
+                                                      "n":  480,
+                                                      "o":  320,
+                                                      "k":  "modele"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
                                                       "n":  480,
                                                       "o":  320,
                                                       "k":  "modele"
@@ -306,6 +312,12 @@ window.PRICES = {
                                                       "n":  2230,
                                                       "o":  1796,
                                                       "k":  "modele"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  2230,
+                                                      "o":  1796,
+                                                      "k":  "modele"
                                                   }
                                               ]
                               },
@@ -427,6 +439,12 @@ window.PRICES = {
                                                    },
                                                    {
                                                        "d":  "2026-12-30",
+                                                       "n":  259,
+                                                       "o":  145,
+                                                       "k":  "categorie"
+                                                   },
+                                                   {
+                                                       "d":  "2026-12-31",
                                                        "n":  259,
                                                        "o":  145,
                                                        "k":  "categorie"
@@ -560,6 +578,12 @@ window.PRICES = {
                                                       "n":  1474,
                                                       "o":  775,
                                                       "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  1474,
+                                                      "o":  775,
+                                                      "k":  "categorie"
                                                   }
                                               ],
                                   "note":  "Prix très instable en ce moment. Neuf : kit 64 Go comparable (G.Skill Flare X5)."
@@ -652,6 +676,12 @@ window.PRICES = {
                                                      },
                                                      {
                                                          "d":  "2026-12-30",
+                                                         "n":  172,
+                                                         "o":  110,
+                                                         "k":  "estimation"
+                                                     },
+                                                     {
+                                                         "d":  "2026-12-31",
                                                          "n":  172,
                                                          "o":  110,
                                                          "k":  "estimation"
@@ -767,6 +797,12 @@ window.PRICES = {
                                                       "n":  392,
                                                       "o":  240,
                                                       "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  392,
+                                                      "o":  240,
+                                                      "k":  "categorie"
                                                   }
                                               ]
                               },
@@ -858,6 +894,12 @@ window.PRICES = {
                                                    },
                                                    {
                                                        "d":  "2026-12-30",
+                                                       "n":  170,
+                                                       "o":  120,
+                                                       "k":  "categorie"
+                                                   },
+                                                   {
+                                                       "d":  "2026-12-31",
                                                        "n":  170,
                                                        "o":  120,
                                                        "k":  "categorie"
@@ -1060,6 +1102,12 @@ window.PRICES = {
                                                       "n":  796,
                                                       "o":  510,
                                                       "k":  "modele"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  796,
+                                                      "o":  510,
+                                                      "k":  "modele"
                                                   }
                                               ]
                               },
@@ -1187,6 +1235,12 @@ window.PRICES = {
                                                    },
                                                    {
                                                        "d":  "2026-12-30",
+                                                       "n":  null,
+                                                       "o":  144,
+                                                       "k":  "categorie"
+                                                   },
+                                                   {
+                                                       "d":  "2026-12-31",
                                                        "n":  null,
                                                        "o":  144,
                                                        "k":  "categorie"
@@ -1326,6 +1380,12 @@ window.PRICES = {
                                                       "n":  null,
                                                       "o":  151,
                                                       "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  null,
+                                                      "o":  151,
+                                                      "k":  "categorie"
                                                   }
                                               ]
                               },
@@ -1427,6 +1487,12 @@ window.PRICES = {
                                                   },
                                                   {
                                                       "d":  "2026-12-30",
+                                                      "n":  null,
+                                                      "o":  120,
+                                                      "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
                                                       "n":  null,
                                                       "o":  120,
                                                       "k":  "categorie"
@@ -1582,6 +1648,12 @@ window.PRICES = {
                                                       "n":  130,
                                                       "o":  65,
                                                       "k":  "categorie"
+                                                  },
+                                                  {
+                                                      "d":  "2026-12-31",
+                                                      "n":  130,
+                                                      "o":  65,
+                                                      "k":  "categorie"
                                                   }
                                               ]
                               },
@@ -1685,6 +1757,12 @@ window.PRICES = {
                                                    },
                                                    {
                                                        "d":  "2026-12-30",
+                                                       "n":  168,
+                                                       "o":  55,
+                                                       "k":  "estimation"
+                                                   },
+                                                   {
+                                                       "d":  "2026-12-31",
                                                        "n":  168,
                                                        "o":  55,
                                                        "k":  "estimation"
